@@ -1,0 +1,1875 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal GraphRAG | Agent v1.4.4</title>
+<style>
+#temporal-investigation {
+  color-scheme: light;
+  min-height:100vh;
+  --ti-page: light-dark(#f2f5f7, #121a21);
+  --ti-surface: light-dark(#fff, #19242d);
+  --ti-well: light-dark(#f6f8fa, #141e27);
+  --ti-line: light-dark(#d8e1e6, #354550);
+  --ti-ink: light-dark(#14232e, #eaf0f4);
+  --ti-muted: light-dark(#4c6272, #b0c2d0);
+  --ti-action: light-dark(#205e96, #a3cffa);
+  --ti-action-ink: light-dark(#fff, #102638);
+  --ti-action-well: light-dark(#edf5fc, #223c52);
+  --ti-direct: light-dark(#115e51, #a0e0cd);
+  --ti-direct-well: light-dark(#e4f4ee, #203e38);
+  --ti-near: light-dark(#795100, #ffd28a);
+  --ti-near-well: light-dark(#fff2d7, #45351f);
+  --ti-issue: light-dark(#a33630, #ffb5af);
+  --ti-issue-well: light-dark(#fceeea, #482f32);
+  --ti-radius: 8px;
+  --ti-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--ti-ink);
+  background: var(--ti-page);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+}
+#temporal-investigation *, #temporal-investigation *::before, #temporal-investigation *::after { box-sizing: border-box; }
+#temporal-investigation [hidden] { display: none !important; }
+#temporal-investigation h2, #temporal-investigation h3, #temporal-investigation h4, #temporal-investigation p { margin: 0; }
+#temporal-investigation h2 { font-size: 25px; line-height: 1.25; letter-spacing: -.035em; }
+#temporal-investigation h3 { font-size: 16px; line-height: 1.35; }
+#temporal-investigation h4 { font-size: 15px; line-height: 1.4; }
+#temporal-investigation button, #temporal-investigation input, #temporal-investigation select, #temporal-investigation textarea { font: inherit; color: inherit; }
+#temporal-investigation :is(button,input,select,textarea,a):focus-visible { outline: 2px solid var(--ti-action); outline-offset: 2px; }
+#temporal-investigation svg { width: 16px; height: 16px; flex: 0 0 auto; }
+#temporal-investigation .ti-mono { font-family: var(--ti-mono); font-variant-numeric: tabular-nums; }
+#temporal-investigation .ti-muted { color: var(--ti-muted); }
+#temporal-investigation .ti-small { font-size: 12px; }
+#temporal-investigation .ti-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: var(--ti-surface); border-bottom: 1px solid var(--ti-line); }
+#temporal-investigation .ti-brand, #temporal-investigation .ti-nav, #temporal-investigation .ti-action { display: flex; align-items: center; gap: 8px; }
+#temporal-investigation .ti-brand { font-size: 14px; font-weight: 720; white-space: nowrap; }
+#temporal-investigation .ti-logo { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--ti-radius); background: var(--ti-action); color: var(--ti-action-ink); }
+#temporal-investigation .ti-nav { flex-wrap: wrap; }
+#temporal-investigation .ti-nav button, #temporal-investigation .ti-action {
+  min-height: 36px; justify-content: center; padding: 6px 11px; border: 1px solid transparent; border-radius: var(--ti-radius); background: transparent; font-weight: 650;
+}
+#temporal-investigation .ti-nav button[aria-current="page"] { color: var(--ti-action); background: var(--ti-action-well); }
+#temporal-investigation .ti-nav button:hover, #temporal-investigation .ti-action:not(.ti-primary):hover { background: var(--ti-action-well); color: var(--ti-action); }
+#temporal-investigation .ti-primary { background: var(--ti-action); color: var(--ti-action-ink); }
+#temporal-investigation .ti-secondary { border-color: var(--ti-line); background: var(--ti-surface); }
+#temporal-investigation .ti-page { display: grid; gap: 16px; padding: 20px; }
+#temporal-investigation .ti-heading, #temporal-investigation .ti-section-head, #temporal-investigation .ti-source-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+#temporal-investigation .ti-heading p { margin-top: 4px; }
+#temporal-investigation .ti-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; background: var(--ti-well); color: var(--ti-muted); font-size: 11px; font-weight: 650; line-height: 1.5; }
+#temporal-investigation .ti-badge.ti-direct { background: var(--ti-direct-well); color: var(--ti-direct); }
+#temporal-investigation .ti-badge.ti-near { background: var(--ti-near-well); color: var(--ti-near); }
+#temporal-investigation .ti-badge.ti-issue { background: var(--ti-issue-well); color: var(--ti-issue); }
+#temporal-investigation .ti-badge.ti-state { background: var(--ti-action-well); color: var(--ti-action); }
+#temporal-investigation .ti-box { background: var(--ti-surface); border: 1px solid var(--ti-line); border-radius: var(--ti-radius); min-width: 0; }
+#temporal-investigation .ti-query { display: grid; gap: 10px; padding: 12px 14px; }
+#temporal-investigation .ti-context, #temporal-investigation .ti-input-line, #temporal-investigation .ti-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#temporal-investigation .ti-context { justify-content: space-between; }
+#temporal-investigation .ti-scope, #temporal-investigation .ti-time { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#temporal-investigation .ti-scope .ti-mono { font-weight: 650; }
+#temporal-investigation .ti-time label { font-size: 12px; color: var(--ti-muted); font-weight: 650; }
+#temporal-investigation .ti-time input, #temporal-investigation .ti-question {
+  min-height: 36px; min-width: 0; padding: 6px 9px; border: 1px solid var(--ti-line); background: var(--ti-well); border-radius: var(--ti-radius);
+}
+#temporal-investigation .ti-time input { width: 101px; }
+#temporal-investigation .ti-input-line label { font-size: 12px; font-weight: 650; }
+#temporal-investigation .ti-question { flex: 1 1 165px; }
+#temporal-investigation .ti-preset { padding: 3px 8px; min-height: 28px; border: 1px solid var(--ti-line); border-radius: 5px; background: var(--ti-surface); color: var(--ti-action); font-size: 12px; }
+#temporal-investigation .ti-preset:hover { background: var(--ti-action-well); }
+#temporal-investigation .ti-error { color: var(--ti-issue); font-size: 12px; }
+#temporal-investigation .ti-work { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; align-items: start; }
+#temporal-investigation .ti-work[data-source-open="true"] { grid-template-columns: minmax(0, 1fr) minmax(275px, 33%); }
+#temporal-investigation .ti-result { display: grid; gap: 12px; min-width: 0; }
+#temporal-investigation .ti-state-card { padding: 12px 14px; background: var(--ti-action-well); border-left: 3px solid var(--ti-action); }
+#temporal-investigation .ti-state-card .ti-kicker { color: var(--ti-action); font-size: 12px; font-weight: 700; }
+#temporal-investigation .ti-state-card .ti-state-value { margin: 1px 0 2px; font: 720 24px/1.3 var(--ti-mono); overflow-wrap: anywhere; }
+#temporal-investigation .ti-source-link { display: inline-flex; align-items: center; gap: 5px; background: transparent; border: 0; padding: 5px 4px; border-radius: 5px; min-height: 34px; color: var(--ti-action); font-size: 12px; font-weight: 700; }
+#temporal-investigation .ti-source-link:hover { text-decoration: underline; }
+#temporal-investigation .ti-timeline { padding: 12px 14px 6px; }
+#temporal-investigation .ti-timeline p { margin-top: 3px; }
+#temporal-investigation .ti-events { padding: 0; margin: 8px 0 0; list-style: none; }
+#temporal-investigation .ti-events li { border-top: 1px solid var(--ti-line); }
+#temporal-investigation .ti-event { min-height: 45px; display: grid; grid-template-columns: 45px 10px minmax(0,1fr) auto 12px; gap: 7px; align-items: center; text-align: left; background: transparent; width: 100%; border: 0; border-radius: 5px; padding: 5px 4px; }
+#temporal-investigation .ti-event:hover, #temporal-investigation .ti-event[aria-expanded="true"] { background: var(--ti-action-well); }
+#temporal-investigation .ti-event .ti-time-value { color: var(--ti-muted); font-size: 12px; }
+#temporal-investigation .ti-marker { width: 8px; height: 8px; border-radius: 50%; background: var(--ti-action); }
+#temporal-investigation .ti-marker.ti-direct { background: var(--ti-direct); }
+#temporal-investigation .ti-marker.ti-near { border: 2px solid var(--ti-near); background: transparent; }
+#temporal-investigation .ti-marker.ti-issue { border-radius: 2px; background: var(--ti-issue); }
+#temporal-investigation .ti-event-text { min-width: 0; }
+#temporal-investigation .ti-event-text strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+#temporal-investigation .ti-event-text small { font-size: 11px; }
+#temporal-investigation .ti-arrow { color: var(--ti-action); font-weight: 700; }
+#temporal-investigation .ti-source { padding: 12px 14px; display: grid; gap: 10px; }
+#temporal-investigation .ti-source .ti-source-head { flex-wrap: nowrap; }
+#temporal-investigation .ti-source [data-linked-source] { justify-self: start; }
+#temporal-investigation .ti-source h4 { overflow-wrap: anywhere; }
+#temporal-investigation .ti-source-head .ti-action { min-height: 32px; padding: 4px 6px; font-size: 12px; }
+#temporal-investigation .ti-meta { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 10px; margin: 0; font-size: 12px; }
+#temporal-investigation .ti-meta dt { color: var(--ti-muted); }
+#temporal-investigation .ti-meta dd { margin: 0; overflow-wrap: anywhere; }
+#temporal-investigation .ti-origin { margin: 0; padding: 9px; border-radius: 5px; background: var(--ti-well); font: 11px/1.5 var(--ti-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#temporal-investigation .ti-intake { padding: 14px; display: grid; gap: 12px; max-width: 665px; }
+#temporal-investigation .ti-intake-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#temporal-investigation .ti-intake .ti-origin { max-width: 100%; }
+@media (max-width: 735px) {
+  #temporal-investigation .ti-work[data-source-open="true"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  #temporal-investigation .ti-chrome { gap: 4px 12px; padding-left: 12px; }
+  #temporal-investigation .ti-nav button { padding-left: 6px; padding-right: 6px; }
+  #temporal-investigation .ti-page { padding: 12px; }
+  #temporal-investigation .ti-event { grid-template-columns: 37px 8px minmax(0,1fr) 12px; gap: 5px; }
+  #temporal-investigation .ti-event .ti-badge { justify-self: start; grid-row: 2; grid-column: 3; }
+  #temporal-investigation .ti-event .ti-arrow { grid-row: 1; grid-column: 4; }
+  #temporal-investigation .ti-question { flex-basis: calc(100% - 40px); }
+}
+@media (pointer: coarse) {
+  #temporal-investigation .ti-nav button, #temporal-investigation .ti-action, #temporal-investigation .ti-preset, #temporal-investigation .ti-source-link, #temporal-investigation .ti-source-head .ti-action { min-height: 44px; }
+  #temporal-investigation .ti-time input, #temporal-investigation .ti-question { min-height: 44px; font-size: 16px; }
+}
+html, body { margin:0; }
+#temporal-investigation .ti-chrome { position:relative; }
+#temporal-investigation .ti-role { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#temporal-investigation .ti-role label { font-size:12px; color:var(--ti-muted); }
+#temporal-investigation .ti-logo { font-size:12px; letter-spacing:-.08em; }
+#temporal-investigation .ti-page { width:min(100%,1360px); margin:0 auto; padding:24px; }
+#temporal-investigation .ti-row { display:flex; align-items:end; flex-wrap:wrap; gap:8px; }
+#temporal-investigation .ti-fields { display:grid; grid-template-columns:.72fr 1.05fr .72fr 1.06fr 1fr; gap:8px; }
+#temporal-investigation .ti-field { display:grid; gap:4px; min-width:0; }
+#temporal-investigation .ti-field > span, #temporal-investigation .ti-field > label { color:var(--ti-muted); font-size:12px; font-weight:650; }
+#temporal-investigation select, #temporal-investigation input[type=date], #temporal-investigation .ti-control {
+  min-width:0; min-height:36px; padding:6px 8px; border:1px solid var(--ti-line); border-radius:var(--ti-radius); background:var(--ti-well);
+}
+#temporal-investigation .ti-control { width:100%; }
+#temporal-investigation textarea.ti-control { padding:10px; resize:vertical; font:12px/1.55 var(--ti-mono); min-height:160px; }
+#temporal-investigation .ti-stacked { display:grid; gap:10px; }
+#temporal-investigation .ti-result-note { padding:10px 12px; background:var(--ti-near-well); border:1px solid var(--ti-line); border-radius:var(--ti-radius); color:var(--ti-near); }
+#temporal-investigation .ti-result-note ul { margin:3px 0 0; padding-left:18px; }
+#temporal-investigation .ti-intake-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; }
+#temporal-investigation .ti-intake { max-width:none; align-content:start; }
+#temporal-investigation .ti-intake .ti-action { align-self:start; }
+#temporal-investigation .ti-table { border-collapse:collapse; width:100%; text-align:left; font-size:12px; }
+#temporal-investigation .ti-table th, #temporal-investigation .ti-table td { padding:6px 5px; border-bottom:1px solid var(--ti-line); vertical-align:top; overflow-wrap:anywhere; }
+#temporal-investigation .ti-source { overflow-wrap:anywhere; }
+#temporal-investigation .ti-source-title { display:grid; gap:2px; }
+#temporal-investigation .ti-empty { padding:12px 2px; }
+#temporal-investigation .ti-action:disabled { opacity:.55; }
+#temporal-investigation .ti-action, #temporal-investigation .ti-nav button, #temporal-investigation .ti-event, #temporal-investigation .ti-preset, #temporal-investigation .ti-source-link { cursor:pointer; }
+#temporal-investigation .ti-footer { width:min(100%,1360px); margin:0 auto; padding:0 24px 20px; color:var(--ti-muted); font-size:12px; }
+#temporal-investigation .ti-kbd { margin:0; background:var(--ti-well); padding:8px 10px; border-radius:5px; }
+#temporal-investigation .ti-source .ti-origin { max-height:280px; overflow:auto; }
+#temporal-investigation .ti-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+@media (max-width:800px) {
+  #temporal-investigation .ti-intake-grid { grid-template-columns:minmax(0,1fr); }
+  #temporal-investigation .ti-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:500px) {
+  #temporal-investigation .ti-page, #temporal-investigation .ti-chrome { padding:12px; }
+  #temporal-investigation .ti-footer { padding-left:12px; padding-right:12px; }
+  #temporal-investigation .ti-role { margin-left:0; }
+  #temporal-investigation .ti-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #temporal-investigation .ti-brief { display:none; }
+}
+
+#temporal-investigation .ti-demo-guide { margin-top:10px; padding:8px 11px; border:1px solid var(--ti-line); border-radius:var(--ti-radius); background:var(--ti-surface); }
+#temporal-investigation .ti-demo-guide summary { cursor:pointer; font-weight:700; color:var(--ti-action); }
+#temporal-investigation .ti-demo-guide h2 { margin-top:12px; font-size:14px; letter-spacing:0; }
+#temporal-investigation .ti-demo-guide ul, #temporal-investigation .ti-demo-guide ol { padding-left:21px; margin:5px 0; }
+#temporal-investigation .ti-demo-guide li, #temporal-investigation .ti-demo-guide p { margin:3px 0; }
+#temporal-investigation .tg-agent { gap:20px; }
+#temporal-investigation .tg-hero { padding:8px 0 0; }
+#temporal-investigation .tg-eyebrow { display:flex; align-items:center; gap:8px; color:var(--ti-action); font-size:11px; letter-spacing:.11em; font-weight:760; }
+#temporal-investigation .tg-eyebrow span { display:inline-block; width:4px; height:4px; border-radius:50%; background:currentColor; }
+#temporal-investigation .tg-hero h1 { margin:6px 0 6px; font-size:clamp(24px,3.3vw,39px); line-height:1.16; letter-spacing:-.046em; }
+#temporal-investigation .tg-hero p { max-width:700px; color:var(--ti-muted); font-size:14px; }
+#temporal-investigation .tg-case-heading { margin-bottom:8px; }
+#temporal-investigation .tg-case-heading h2, #temporal-investigation .tg-panel-head h2 { font-size:16px; line-height:1.3; letter-spacing:-.018em; }
+#temporal-investigation .tg-case-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+#temporal-investigation .tg-case { display:grid; align-content:start; gap:3px; min-height:76px; padding:9px 10px; text-align:left; background:var(--ti-surface); border:1px solid var(--ti-line); border-radius:var(--ti-radius); cursor:pointer; }
+#temporal-investigation .tg-case[aria-pressed="true"] { background:var(--ti-action-well); border-color:var(--ti-action); }
+#temporal-investigation .tg-case:hover { border-color:var(--ti-action); }
+#temporal-investigation .tg-case span, #temporal-investigation .tg-case small { color:var(--ti-muted); font-size:11px; overflow-wrap:anywhere; }
+#temporal-investigation .tg-case strong { font-size:14px; letter-spacing:-.025em; }
+#temporal-investigation .tg-workspace { display:grid; grid-template-columns:minmax(300px,.92fr) minmax(0,1.08fr); gap:12px; align-items:start; }
+#temporal-investigation .tg-chat, #temporal-investigation .tg-workbench { min-width:0; }
+#temporal-investigation .tg-panel-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:12px 14px 10px; border-bottom:1px solid var(--ti-line); }
+#temporal-investigation .tg-panel-head p { margin-top:2px; font-size:11px; color:var(--ti-muted); }
+#temporal-investigation .tg-thread { display:flex; flex-direction:column; gap:9px; min-height:155px; max-height:340px; overflow:auto; padding:12px 14px; }
+#temporal-investigation .tg-message { display:grid; gap:4px; border-radius:var(--ti-radius); padding:8px 11px; max-width:100%; font-size:13px; }
+#temporal-investigation .tg-reply { align-self:stretch; background:var(--ti-well); }
+#temporal-investigation .tg-user { align-self:flex-end; max-width:92%; background:var(--ti-action-well); }
+#temporal-investigation .tg-speaker { font-size:11px; color:var(--ti-action); font-weight:750; }
+#temporal-investigation .tg-message-copy { overflow-wrap:anywhere; white-space:pre-wrap; }
+#temporal-investigation .tg-citations, #temporal-investigation .tg-prompts, #temporal-investigation .tg-view-buttons, #temporal-investigation .tg-legend { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+#temporal-investigation .tg-citations>span { font-size:11px; color:var(--ti-muted); margin-right:2px; }
+#temporal-investigation .tg-prompt, #temporal-investigation .tg-citation { cursor:pointer; background:var(--ti-surface); border:1px solid var(--ti-line); border-radius:5px; padding:3px 6px; min-height:27px; color:var(--ti-action); font-size:11px; text-align:left; }
+#temporal-investigation .tg-prompt:hover, #temporal-investigation .tg-citation:hover { border-color:var(--ti-action); }
+#temporal-investigation .tg-compose { display:grid; gap:7px; padding:10px 14px; border-top:1px solid var(--ti-line); }
+#temporal-investigation .tg-message-line { display:flex; flex-wrap:wrap; gap:6px; }
+#temporal-investigation #tg-message { flex:1 1 145px; width:100%; min-width:0; min-height:38px; padding:7px 9px; border:1px solid var(--ti-line); border-radius:var(--ti-radius); background:var(--ti-well); font-size:13px; }
+#temporal-investigation .tg-chat-steps { margin:3px 0; padding-left:16px; color:var(--ti-muted); }
+#temporal-investigation .tg-step { cursor:pointer; border:0; background:transparent; color:var(--ti-action); text-align:left; padding:3px; font-size:12px; }
+#temporal-investigation .tg-view-buttons [aria-pressed="true"] { background:var(--ti-action-well); border-color:var(--ti-action); font-weight:700; }
+#temporal-investigation .tg-inspect-body { padding:10px 12px; }
+#temporal-investigation .tg-graph-stage { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:13px; position:relative; padding-bottom:3px; }
+#temporal-investigation [data-agent-edges] { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+#temporal-investigation .tg-edge-direct { stroke:var(--ti-direct); stroke-width:1.6; }
+#temporal-investigation .tg-edge-near { stroke:var(--ti-near); stroke-width:1.6; stroke-dasharray:3 3; }
+#temporal-investigation .tg-lane { z-index:1; min-width:0; }
+#temporal-investigation .tg-lane h3 { margin:1px 0 7px; color:var(--ti-muted); font-size:11px; font-weight:750; }
+#temporal-investigation .tg-lane>div { display:grid; gap:6px; }
+#temporal-investigation .tg-node { display:grid; align-content:start; gap:3px; min-height:61px; padding:5px 6px; text-align:left; border-radius:6px; border:1px solid var(--ti-line); background:var(--ti-surface); cursor:pointer; overflow-wrap:anywhere; }
+#temporal-investigation .tg-node[data-relation="direct"] { background:var(--ti-direct-well); }
+#temporal-investigation .tg-node[data-relation="near"] { background:var(--ti-near-well); }
+#temporal-investigation .tg-node[data-relation="deployment"], #temporal-investigation .tg-node[data-relation="event"] { background:var(--ti-action-well); }
+#temporal-investigation [data-agent-lane="issue"] .tg-node { background:var(--ti-issue-well); }
+#temporal-investigation .tg-node strong { font-size:12px; line-height:1.28; }
+#temporal-investigation .tg-node-id, #temporal-investigation .tg-node-kind, #temporal-investigation .tg-lane-empty { color:var(--ti-muted); font-size:11px; }
+#temporal-investigation .tg-selected { outline:2px solid var(--ti-action); outline-offset:-1px; }
+#temporal-investigation .tg-legend { gap:8px 11px; margin:8px 0 4px; font-size:11px; color:var(--ti-muted); }
+#temporal-investigation .tg-legend span { display:inline-flex; gap:5px; align-items:center; }
+#temporal-investigation .tg-legend i { width:14px; border-top:2px solid var(--ti-direct); }
+#temporal-investigation .tg-legend span+span i { border-top:2px dashed var(--ti-near); }
+#temporal-investigation .tg-time-row { width:100%; display:grid; grid-template-columns:41px minmax(0,1fr) auto; align-items:center; gap:6px; padding:7px 4px; border:0; border-radius:4px; background:var(--ti-surface); text-align:left; cursor:pointer; min-height:39px; }
+#temporal-investigation .tg-time-row time, #temporal-investigation .tg-time-row small { color:var(--ti-muted); font-size:11px; }
+#temporal-investigation .tg-time-row span { overflow-wrap:anywhere; font-size:12px; }
+#temporal-investigation .tg-evidence:not(:empty) .ti-source:not([hidden]) { margin-top:12px; background:var(--ti-well); }
+@media(max-width:800px) {
+  #temporal-investigation .tg-workspace { grid-template-columns:minmax(0,1fr); }
+  #temporal-investigation .tg-case-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  #temporal-investigation .tg-agent { gap:14px; }
+  #temporal-investigation .tg-graph-stage { gap:8px; }
+  #temporal-investigation .tg-inspect-body { padding-inline:8px; }
+}
+@media(pointer:coarse) {
+  #temporal-investigation .tg-prompt, #temporal-investigation .tg-citation, #temporal-investigation .tg-step, #temporal-investigation .tg-time-row { min-height:44px; }
+  #temporal-investigation #tg-message { min-height:44px; font-size:16px; }
+}
+
+#temporal-investigation .tg-api-mode { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:8px 14px; border-bottom:1px solid var(--ti-line); font-size:12px; }
+#temporal-investigation .tg-api-mode select { background:var(--ti-surface); border:1px solid var(--ti-line); border-radius:5px; padding:3px 6px; }
+#temporal-investigation .tg-chat button:disabled { opacity:.55; cursor:wait; }
+#temporal-investigation .tg-api-trace { margin-top:4px; background:var(--ti-surface); border:1px solid var(--ti-line); border-radius:var(--ti-radius); padding:5px 8px; font-size:12px; }
+#temporal-investigation .tg-api-trace summary { color:var(--ti-action); font-weight:650; cursor:pointer; padding:3px 0; }
+#temporal-investigation .tg-trace-group { border-top:1px solid var(--ti-line); margin-top:6px; padding:6px 0 2px; overflow-wrap:anywhere; }
+#temporal-investigation .tg-trace-group h4 { margin:0 0 3px; font-size:12px; }
+#temporal-investigation .tg-trace-doc, #temporal-investigation .tg-trace-snapshot { padding:6px 0; }
+#temporal-investigation .tg-trace-list { margin:4px 0; padding-left:18px; }
+#temporal-investigation .tg-trace-list li + li { margin-top:3px; }
+#temporal-investigation .tg-answer-label { color:var(--ti-action); background:var(--ti-action-well); margin-left:5px; }
+#temporal-investigation .tg-trace-raw pre { max-height:180px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--ti-well); padding:6px; margin:2px 0 0; }
+#temporal-investigation .tg-node-evidence { box-shadow:inset 0 0 0 2px var(--ti-action); }
+#temporal-investigation .tg-node-evidence .tg-node-kind { color:var(--ti-action); font-weight:750; }
+#temporal-investigation .tg-edge-evidence { stroke-width:3.5; }
+#temporal-investigation [data-agent-answer-legend] b { width:10px; height:10px; border:2px solid var(--ti-action); border-radius:3px; }
+</style>
+</head>
+<body>
+<div id="temporal-investigation">
+  <header class="ti-chrome">
+    <div class="ti-brand"><span class="ti-logo" aria-hidden="true">TG</span>Temporal GraphRAG</div>
+    <nav class="ti-nav" aria-label="작업 메뉴">
+      <button type="button" data-page="agent" aria-current="page">조사 에이전트</button>
+      <button type="button" data-page="investigate">기록 조회</button>
+      <button type="button" data-page="intake">기록 가져오기</button>
+    </nav>
+    <div class="ti-role">
+      <label for="ti-role-select">샘플 역할</label>
+      <select id="ti-role-select"><option value="operator">조사 담당자</option><option value="admin">데이터 관리자</option></select>
+      <button type="button" class="ti-action ti-secondary" data-reset>데모 초기화</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="ti-page tg-agent" data-screen="agent" aria-labelledby="tg-agent-title">
+      <header class="tg-hero">
+        <div class="tg-eyebrow">TEMPORAL GRAPHRAG <span></span> 운영 장애 조사</div>
+        <h1 id="tg-agent-title">장애가 난 시점, 무엇이 바뀌었을까요?</h1>
+        <p id="tg-intro-description">운영·개발팀을 위한 조사 에이전트입니다. 흩어진 배포·변경·장애 로그를 연결해 당시 상태와 근거를 확인합니다.</p>
+      </header>
+      <section aria-labelledby="tg-cases-heading">
+        <div class="ti-section-head tg-case-heading"><h2 id="tg-cases-heading">샘플 시나리오</h2><span class="ti-badge" data-agent-case-count></span></div>
+        <div class="tg-case-list" data-agent-cases></div>
+      </section>
+      <div class="tg-workspace">
+        <section class="ti-box tg-chat" aria-labelledby="tg-chat-heading">
+          <header class="tg-panel-head">
+            <div><h2 id="tg-chat-heading">조사 에이전트</h2><p data-agent-context></p></div>
+            <div class="tg-view-buttons">
+              <button type="button" class="tg-prompt" data-agent-help>앱 사용법</button>
+              <span class="ti-badge">UI-01</span>
+            </div>
+          </header>
+          <div class="tg-api-mode">
+            <label for="tg-mode">답변 모드</label>
+            <select id="tg-mode">
+              <option value="local">로컬 데모</option>
+              <option value="openai" disabled>OpenAI API</option>
+            </select>
+            <span class="ti-small ti-muted" data-agent-mode-status role="status"></span>
+          </div>
+          <div class="tg-thread" role="log" aria-label="조사 대화" aria-live="polite" data-agent-thread></div>
+          <div class="tg-compose">
+            <div class="tg-prompts" data-agent-prompts aria-label="후속 질문 예시"></div>
+            <label class="ti-sr" for="tg-message">에이전트에게 질문</label>
+            <div class="tg-message-line">
+              <input id="tg-message" type="text" maxlength="160" autocomplete="off" placeholder="앱 사용법이나 장애 기록을 물어보세요">
+              <button type="button" class="ti-action ti-primary" data-agent-send>보내기</button>
+            </div>
+            <p class="ti-small ti-muted">선택한 사례와 이전 질문을 기준으로 이어서 조사합니다.</p>
+          </div>
+        </section>
+        <section class="ti-box tg-workbench" aria-labelledby="tg-flow-heading">
+          <header class="tg-panel-head">
+            <div><h2 id="tg-flow-heading">근거 흐름</h2><p data-agent-graph-context></p></div>
+            <div class="tg-view-buttons" aria-label="근거 보기 방식">
+              <button type="button" class="ti-preset" data-agent-view="graph" aria-pressed="true">그래프</button>
+              <button type="button" class="ti-preset" data-agent-view="timeline" aria-pressed="false">타임라인</button>
+            </div>
+          </header>
+          <div class="tg-inspect-body">
+            <div data-agent-graph-view>
+              <div class="tg-graph-stage" data-agent-graph>
+                <svg data-agent-edges aria-hidden="true"></svg>
+                <div class="tg-lane"><h3>변경 후보</h3><div data-agent-lane="change"></div></div>
+                <div class="tg-lane"><h3>배포·복구</h3><div data-agent-lane="deployment"></div></div>
+                <div class="tg-lane"><h3>장애 이슈</h3><div data-agent-lane="issue"></div></div>
+              </div>
+              <div class="tg-legend"><span><i></i>명시적 연결</span><span><i></i>시간상 인접</span><span data-agent-answer-legend hidden><b aria-hidden="true"></b>답변에 사용</span></div>
+              <p class="ti-small ti-muted" data-agent-relation-note></p>
+            </div>
+            <ol class="ti-events tg-timeline" data-agent-timeline hidden></ol>
+            <div class="tg-evidence" data-agent-evidence></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="ti-page" data-screen="investigate" hidden aria-labelledby="ti-investigation-title">
+      <header class="ti-heading">
+        <div><h1 id="ti-investigation-title" style="margin:0;font-size:25px;line-height:1.25">기록 조회</h1><p id="ti-investigation-description" class="ti-muted">기준 시각에 적용된 배포와 관련 변경을 확인합니다.</p></div>
+        <span class="ti-badge">UI-01 · 합성 데이터</span>
+      </header>
+      <form class="ti-box ti-query" novalidate>
+        <div class="ti-fields">
+          <label class="ti-field"><span>프로젝트</span><select name="project"></select></label>
+          <label class="ti-field"><span>서비스</span><select name="service"></select></label>
+          <label class="ti-field"><span>환경</span><select name="environment"></select></label>
+          <label class="ti-field"><span>기준 날짜</span><input name="date" type="date" value="2026-11-01"></label>
+          <label class="ti-field"><span>기준 시각 (KST)</span><input name="time" class="ti-control ti-mono" type="text" maxlength="8" value="10:20" placeholder="HH:MM" autocomplete="off"></label>
+        </div>
+        <div class="ti-input-line">
+          <label for="ti-question">질문</label>
+          <input id="ti-question" name="question" class="ti-question" type="text" value="장애 직전에 무엇이 바뀌었나요?" maxlength="160" autocomplete="off">
+          <button type="button" data-run-query class="ti-action ti-primary">조사하기 <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="ti-presets">
+          <span class="ti-small ti-muted">예시</span>
+          <button type="button" class="ti-preset" data-time="10:20" data-question="장애 직전에 무엇이 바뀌었나요?">10:20 · 장애 직전 변경</button>
+          <button type="button" class="ti-preset" data-time="10:45" data-question="당시 적용 버전은 무엇인가요?">10:45 · 당시 적용 버전</button>
+        </div>
+        <p class="ti-error" role="alert" data-query-error hidden></p>
+      </form>
+      <div class="ti-work" data-source-open="true">
+        <div class="ti-result">
+          <section class="ti-box ti-state-card" aria-labelledby="ti-state-heading">
+            <div class="ti-section-head">
+              <p id="ti-state-heading" class="ti-kicker"></p>
+              <button type="button" class="ti-source-link" data-state-source aria-controls="ti-source-panel"></button>
+            </div>
+            <p class="ti-state-value ti-mono" aria-live="polite"></p>
+            <p class="ti-small ti-muted" data-state-note></p>
+          </section>
+          <section class="ti-result-note ti-small" data-query-notes hidden>
+            <strong data-note-title></strong><ul data-note-list></ul><div data-conflicts></div>
+          </section>
+          <section class="ti-box ti-timeline" aria-labelledby="ti-timeline-heading">
+            <div class="ti-section-head"><h2 id="ti-timeline-heading" style="font-size:16px">변경 타임라인</h2><span class="ti-small ti-muted" data-window></span></div>
+            <p class="ti-small ti-muted" data-candidate-note></p>
+            <ol class="ti-events"></ol>
+          </section>
+        </div>
+        <aside id="ti-source-panel" class="ti-box ti-source" aria-labelledby="ti-source-heading" hidden>
+          <div class="ti-source-head"><h2 id="ti-source-heading" style="font-size:16px">원본 근거 <span class="ti-badge">UI-02</span></h2><button type="button" class="ti-action ti-secondary" data-close-source>닫기</button></div>
+          <p class="ti-error" role="alert" data-source-error hidden></p>
+          <div data-source-content class="ti-stacked" hidden>
+            <div class="ti-source-title">
+              <p class="ti-small ti-muted ti-mono" data-source-location></p>
+              <h3 data-source-title></h3>
+            </div>
+            <dl class="ti-meta" data-source-meta></dl>
+            <label class="ti-row ti-small" data-revisions hidden>원본 개정 <select data-source-revision></select></label>
+            <p class="ti-small" data-source-note></p>
+            <div data-source-links></div>
+            <div><p class="ti-small ti-muted">샘플 원본</p><pre class="ti-origin" data-source-raw></pre></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="ti-page" data-screen="intake" aria-labelledby="ti-intake-title" hidden>
+      <header class="ti-heading">
+        <div><h1 id="ti-intake-title" style="margin:0;font-size:25px;line-height:1.25">기록 가져오기</h1><p id="ti-intake-description" class="ti-muted">공통 JSON으로 변경·배포·이슈 기록을 등록합니다.</p></div>
+        <span class="ti-badge">UI-03 · 합성 데이터</span>
+      </header>
+      <p class="ti-result-note" data-intake-denied hidden>데이터 관리자 역할에서 기록을 가져올 수 있습니다.</p>
+      <div class="ti-intake-grid" data-intake-form>
+        <form class="ti-box ti-intake" novalidate>
+          <div class="ti-section-head"><h2 style="font-size:16px">등록할 기록</h2><span class="ti-badge" data-intake-clock>수집 시각 · 등록할 때 부여</span></div>
+          <div class="ti-row">
+            <label class="ti-field"><span>검증용 샘플</span>
+              <select data-sample>
+                <option value="rollback">D-03 롤백</option><option value="revision">중복·개정·오류</option>
+                <option value="collision">동시 적용 충돌</option><option value="private">제한 프로젝트</option><option value="unavailable">원본 열람 실패</option>
+              </select>
+            </label>
+            <button type="button" class="ti-action ti-secondary" data-load-sample>샘플 불러오기</button>
+          </div>
+          <label class="ti-field"><span>JSON 파일 선택</span><input type="file" accept=".json,application/json" data-file></label>
+          <label class="ti-field"><span>기록 JSON</span><textarea class="ti-control" rows="10" data-json spellcheck="false" placeholder="JSON 배열을 붙여넣거나 샘플을 불러오세요."></textarea></label>
+          <p class="ti-error" role="alert" data-intake-error hidden></p>
+          <div class="ti-intake-actions"><button type="button" data-run-import class="ti-action ti-primary">기록 등록</button></div>
+        </form>
+        <section class="ti-box ti-intake" aria-labelledby="ti-intake-result">
+          <div class="ti-section-head"><h2 id="ti-intake-result" style="font-size:16px">등록 결과</h2></div>
+          <p class="ti-small ti-muted" role="status" data-import-summary>아직 등록한 작업이 없습니다.</p>
+          <table class="ti-table" data-import-table hidden>
+            <thead><tr><th scope="col">행</th><th scope="col">원본</th><th scope="col">결과</th><th scope="col">사유</th></tr></thead><tbody></tbody>
+          </table>
+          <button type="button" class="ti-action ti-secondary" data-compare hidden>10:45 조사 결과 보기</button>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="ti-footer">
+  <div class="ti-row"><span>Working prototype v1.4.4 · 기록은 이 데모 세션에서 유지됩니다.</span>
+    <button class="ti-preset" type="button" data-benchmark>성능 측정 (AT-09)</button>
+    <span data-benchmark-status role="status"></span>
+  </div>
+  <details class="ti-demo-guide">
+    <summary>시연·검증 안내</summary>
+    <h2>대표 시연</h2>
+    <p>샘플 시나리오를 고르면 첫 질문을 조사합니다. 원본 근거를 선택하고 후속 질문을 입력해 보세요. 기존 SSRD 대표 시각은 기록 조회에서도 재현할 수 있습니다.</p>
+    <ol>
+      <li><strong>데모 초기화</strong> 후 <strong>기록 조회</strong>의 10:20에서 v1.5 / cfg-08을 확인합니다. C-21·C-22와 C-23의 관계 표시를 비교하고 C-23에서 D-02 원본을 대조합니다.</li>
+      <li>샘플 역할을 <strong>데이터 관리자</strong>로 바꾸고 <strong>기록 가져오기</strong>에서 <strong>D-03 롤백</strong>을 불러와 등록합니다. 등록 후 10:45는 v1.4 / cfg-07, 10:20은 v1.5 / cfg-08입니다.</li>
+    </ol>
+    <h2>입력과 예외</h2>
+    <ul>
+      <li>당시 적용 버전과 직전 변경을 한국어로 질문할 수 있습니다. 기준 시각은 KST의 HH:MM 또는 HH:MM:SS를 사용합니다.</li>
+      <li>가져오기 입력은 JSON 배열입니다. 샘플로 필드 이름을 확인할 수 있습니다. 원본 시각은 UTC 또는 시간대 오프셋을 포함해야 합니다.</li>
+      <li>중복·개정·오류 샘플은 신규 1건, 중복 1건, 오류 2건을 기대합니다. C-21 원본에서 r2와 r1을 열어 비교합니다.</li>
+      <li>09:00 이전은 조회 결과 없음, 동시 적용 충돌 샘플 등록 후 10:20은 일부 확인입니다. 열람 실패 샘플은 타임라인에서 선택하면 원본 실패 안내가 표시됩니다.</li>
+      <li>권한은 제한 프로젝트 샘플로 시험합니다. 관리자 역할로 해당 원본을 열고 주소의 #source 부분을 복사합니다. 조사 담당자로 전환한 뒤 같은 탭 주소 끝에 붙이면 권한 안내를 확인할 수 있습니다.</li>
+    </ul>
+    <h2>검증 상태</h2>
+    <p>AT-09는 이 브라우저에서 100건의 샘플을 20회 조회해 p95를 표시합니다.</p>
+    <p>역할은 합성 데이터용입니다. 새로고침하거나 데모를 초기화하면 기본 기록으로 돌아갑니다.</p>
+  </details>
+</footer>
+</div>
+<script>const Temporal = (() => {
+  const VERSION = '1.1';
+  const roles = {
+    operator: { projects: ['A'], canImport: false },
+    admin: { projects: ['A', 'B'], canImport: true }
+  };
+  const scope = { project: 'A', service: 'search-api', environment: 'prod' };
+  const date = '2026-11-01';
+  const dayMs = 86400000;
+  const own = (o, key) => Object.prototype.hasOwnProperty.call(o, key);
+  const allowed = (role, project) => own(roles, role) && roles[role].projects.includes(project);
+  const token = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(v);
+  const line = v => typeof v === 'string' && v.trim() !== '' && v.length <= 240;
+  const list = v => Array.isArray(v) && v.length <= 100 && v.every(token);
+  const keys = ['project','service','environment','type','source','id','revision','occurredAt','summary'];
+  const deploymentKeys = ['action','status','effectiveAt','version','config','changeIds','issueIds','rollbackOf'];
+  const changeKeys = ['target','issueIds'];
+  const issueKeys = ['issueKind','firstOccurredAt','deploymentId','changeIds'];
+  const optionalKeys = ['sourceAvailable'];
+  const stamp = time => date + 'T' + time + (time.length === 5 ? ':00' : '') + '+09:00';
+  const groupKey = r => [r.project, r.source, r.id].join('/');
+  const exactKey = r => groupKey(r) + '/' + r.revision;
+  const sameScope = (r, s) => ['project','service','environment'].every(k => r[k] === s[k]);
+  const isState = r => r.type === 'deployment' && r.status === 'success';
+  const evidenceTime = r => isState(r) ? r.effectiveAt : r.firstOccurredAt || r.occurredAt;
+  const timeValue = value => {
+    const m = typeof value === 'string' && value.match(/^(\d{4})-(\d\d)-(\d\d)T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/);
+    if (!m) return NaN;
+    const calendar = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T00:00:00Z');
+    if (!Number.isFinite(+calendar) || calendar.getUTCDate() !== Number(m[3])) return NaN;
+    return Date.parse(value);
+  };
+  function baseRecord(id, type, time, summary, properties, scopeOverride = {}) {
+    const source = { deployment:'deploy-log', change:'change-log', issue:'issue-log' }[type];
+    return { ...scope, ...scopeOverride, type, source, id, revision:1, occurredAt:stamp(time), summary, ...properties };
+  }
+  const initial = [
+    baseRecord('D-01','deployment','09:00','v1.4 운영 배포',{action:'deploy',status:'success',effectiveAt:stamp('09:00'),version:'v1.4',config:'cfg-07'}),
+    baseRecord('C-21','change','09:52','검색 캐시 코드 변경',{target:'code'}),
+    baseRecord('C-22','change','10:01','타임아웃 설정 변경',{target:'config'}),
+    baseRecord('C-23','change','10:04','재시도 설정 변경',{target:'config'}),
+    baseRecord('D-02','deployment','10:05','v1.5 운영 배포',{action:'deploy',status:'success',effectiveAt:stamp('10:05'),version:'v1.5',config:'cfg-08',changeIds:['C-21','C-22']}),
+    baseRecord('I-17','issue','10:20','응답 지연 발생',{issueKind:'incident',firstOccurredAt:stamp('10:20'),deploymentId:'D-02'}),
+    baseRecord('C-90','change','10:03','검증 환경 설정 변경',{target:'config'},{environment:'staging'})
+  ];
+  const rollback = baseRecord('D-03','deployment','10:40','v1.4로 롤백',{action:'rollback',status:'success',effectiveAt:stamp('10:40'),version:'v1.4',config:'cfg-07',rollbackOf:'D-02'});
+  const privateSample = baseRecord('B-71','change','10:00','프로젝트 B 전용 합성 기록',{target:'code'},{project:'B',service:'build-api'});
+  const unavailable = baseRecord('C-24','change','10:13','지표 수집 설정 변경',{target:'config',sourceAvailable:false});
+  const collision = baseRecord('D-04','deployment','10:05','상충하는 배포 기록',{action:'deploy',status:'success',effectiveAt:stamp('10:05'),version:'v1.6',config:'cfg-09'});
+
+  function normalize(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) throw Error('기록은 JSON 객체여야 합니다.');
+    const invalidKey = ['project','service','environment','source','id'].find(k => !token(record[k]));
+    if (invalidKey) throw Error(invalidKey + ' 값이 없거나 형식이 올바르지 않습니다.');
+    if (!Number.isSafeInteger(record.revision) || record.revision < 1) throw Error('revision은 1 이상의 정수여야 합니다.');
+    if (!line(record.summary)) throw Error('summary는 1~240자의 텍스트여야 합니다.');
+    if (!Number.isFinite(timeValue(record.occurredAt))) throw Error('occurredAt에 UTC 또는 시간대 오프셋을 포함하세요.');
+    const typeKeys = record.type === 'deployment' ? deploymentKeys : record.type === 'change' ? changeKeys : record.type === 'issue' ? issueKeys : null;
+    if (!typeKeys) throw Error('type은 deployment, change, issue 중 하나여야 합니다.');
+    for (const field of ['changeIds','issueIds']) {
+      if (typeKeys.includes(field) && own(record,field) && !list(record[field])) throw Error(field + '는 원본 ID의 배열이어야 합니다.');
+    }
+    for (const field of ['deploymentId','rollbackOf','config','version']) {
+      if (typeKeys.includes(field) && own(record,field) && !token(record[field])) throw Error(field + ' 값이 올바르지 않습니다.');
+    }
+    if (record.type === 'deployment') {
+      if (!['deploy','rollback'].includes(record.action) || !['success','failed'].includes(record.status) || !token(record.version)) throw Error('배포의 action, status, version을 확인하세요.');
+      if ((isState(record) || own(record,'effectiveAt')) && !Number.isFinite(timeValue(record.effectiveAt))) throw Error('effectiveAt에 UTC 또는 시간대 오프셋을 포함하세요.');
+    }
+    if (record.type === 'change' && !['code','config'].includes(record.target)) throw Error('변경의 target은 code 또는 config여야 합니다.');
+    if (record.type === 'issue') {
+      if (!['incident','issue'].includes(record.issueKind)) throw Error('이슈의 issueKind를 확인하세요.');
+      if ((record.issueKind === 'incident' || own(record,'firstOccurredAt')) && !Number.isFinite(timeValue(record.firstOccurredAt))) throw Error('firstOccurredAt에 UTC 또는 시간대 오프셋을 포함하세요.');
+    }
+    if (own(record,'sourceAvailable') && typeof record.sourceAvailable !== 'boolean') throw Error('sourceAvailable은 true 또는 false여야 합니다.');
+    const clean = {};
+    for (const key of [...keys,...typeKeys,...optionalKeys]) {
+      if (!own(record,key)) continue;
+      const value = record[key];
+      clean[key] = Array.isArray(value) ? [...new Set(value)].sort() : /At$/.test(key) ? new Date(timeValue(value)).toISOString() : value;
+    }
+    return clean;
+  }
+
+  function reference(record) {
+    return { project:record.project, source:record.source, id:record.id, revision:record.revision };
+  }
+  function describe(record) {
+    return { ...reference(record), type:record.type, summary:record.summary, at:evidenceTime(record) };
+  }
+  function parseQuestion(value, asOf) {
+    const q = value.trim().replace(/\s+/g,' ');
+    const change = /직전|변경|바뀌|바뀐|달라/.test(q);
+    const state = /버전|설정|적용|상태/.test(q);
+    const explicitTimes = [...q.matchAll(/(?:^|[^\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])/g)];
+    const kst = new Date(asOf + 9*3600000).toISOString().slice(11,19);
+    if (explicitTimes.some(([,h,m,s])=>Number(h)>23 || Number(m)>59 || (s && Number(s)>59))) return { error:'질문에 적힌 시각을 확인해 주세요.' };
+    if (explicitTimes.some(([,h,m,s])=>h.padStart(2,'0')+':'+m+(s?':'+s:'') !== (s?kst:kst.slice(0,5)))) return { error:'질문과 기준 시각이 다릅니다. 시각을 하나로 맞춰 주세요.' };
+    if (q.length > 160 || /알림|예측|자동 복구|요약해|삭제|수정해|롤백해|바꿔줘/.test(q) || !(change || state)) return { error:'당시 적용 버전이나 직전 변경을 질문해 주세요.' };
+    return { intent: change ? 'changes' : 'state' };
+  }
+
+  function createStore() {
+    const entries = new Map();
+    function importRecords(role, input, collectedAt = new Date().toISOString()) {
+      if (!own(roles,role) || !roles[role].canImport) return { status:'ACCESS_DENIED' };
+      if (!Array.isArray(input) || input.length === 0 || input.length > 1000) return { status:'INVALID_BATCH', message:'1~1,000개의 기록이 들어 있는 JSON 배열을 입력하세요.' };
+      if (!Number.isFinite(timeValue(collectedAt))) return { status:'INVALID_BATCH', message:'수집 시각의 형식을 확인하세요.' };
+      const counts = { added:0, duplicate:0, error:0 };
+      const rows = input.map((item,index) => {
+        try {
+          const record = normalize(item);
+          if (!allowed(role,record.project)) throw Error('등록 권한이 없는 범위입니다.');
+          const key = exactKey(record);
+          const existing = entries.get(key);
+          const canonical = JSON.stringify(record);
+          if (existing && existing.canonical !== canonical) throw Error('같은 원본 ID·개정에 다른 내용이 있습니다.');
+          if (existing) {
+            counts.duplicate += 1;
+            return { row:index+1, reference:reference(record), result:'duplicate', reason:'이미 등록한 원본 개정입니다.' };
+          }
+          entries.set(key, { record:{ ...record, collectedAt:new Date(timeValue(collectedAt)).toISOString() }, canonical });
+          counts.added += 1;
+          return { row:index+1, reference:reference(record), result:'added', reason:'등록했습니다.' };
+        } catch (error) {
+          counts.error += 1;
+          return { row:index+1, result:'error', reason:error.message };
+        }
+      });
+      return { status:'OK', counts, rows };
+    }
+
+    const permitted = role => [...entries.values()].map(x=>x.record).filter(r=>allowed(role,r.project));
+    function scopes(role) {
+      const scopes = new Map();
+      for (const r of permitted(role)) {
+        const key = [r.project,r.service,r.environment].join('/');
+        scopes.set(key, { project:r.project, service:r.service, environment:r.environment });
+      }
+      return [...scopes.values()];
+    }
+    function latest(records) {
+      const chosen = new Map();
+      for (const r of records) {
+        const key = groupKey(r);
+        if (!chosen.has(key) || chosen.get(key).revision < r.revision) chosen.set(key,r);
+      }
+      return [...chosen.values()];
+    }
+    function openSource(role, ref) {
+      if (!ref || !token(ref.project) || !token(ref.source) || !token(ref.id) || !Number.isSafeInteger(ref.revision) || ref.revision < 1) return { status:'NOT_FOUND' };
+      if (!allowed(role,ref.project)) return { status:'ACCESS_DENIED' };
+      const r = entries.get(exactKey(ref))?.record;
+      if (!r) return { status:'NOT_FOUND' };
+      if (r.sourceAvailable === false) return { status:'SOURCE_UNAVAILABLE' };
+      const revisions = permitted(role).filter(x=>groupKey(x) === groupKey(r)).map(x=>x.revision).sort((a,b)=>b-a);
+      return { status:'OK', source:structuredClone(r), revisions };
+    }
+
+    function query(role, input) {
+      if (token(input.project) && !allowed(role,input.project)) return { status:'ACCESS_DENIED' };
+      const asOf = timeValue(input.asOf);
+      if (!['project','service','environment'].every(k=>token(input[k])) || !Number.isFinite(asOf)) return { status:'INVALID_QUERY', message:'프로젝트, 서비스, 환경과 기준 시각을 확인하세요.' };
+      const parsed = parseQuestion(String(input.question ?? ''),asOf);
+      if (parsed.error) return { status:'INVALID_QUERY', message:parsed.error };
+      const scoped = latest(permitted(role)).filter(r=>sameScope(r,input));
+      const ordered = scoped.map(record=>({ record, time:timeValue(evidenceTime(record)) })).sort((a,b)=>a.time-b.time || exactKey(a.record).localeCompare(exactKey(b.record)));
+      const eligible = ordered.filter(e=>e.time<=asOf);
+      const windowEntries = eligible.filter(e=>e.time>=asOf-dayMs);
+      const deployments = ordered.filter(e=>isState(e.record));
+      const activeAt = deployments.filter(e=>e.time<=asOf).at(-1)?.time;
+      const current = deployments.filter(e=>e.time===activeAt).map(e=>e.record);
+      const conflicting = new Set(current.map(r=>JSON.stringify([r.version,r.config ?? null]))).size>1;
+      const nextAt = deployments.find(e=>e.time>asOf)?.time;
+      const active = !conflicting ? current[0] : null;
+      const activeState = active ? { version:active.version, config:active.config ?? null, validFrom:new Date(activeAt).toISOString(), validUntil:nextAt===undefined ? null : new Date(nextAt).toISOString(), evidence:describe(active) } : null;
+      const incident = windowEntries.map(e=>e.record).filter(r=>r.type==='issue' && r.issueKind==='incident').at(-1);
+      const uniqueRef = (kind,id) => {
+        const matches = eligible.map(e=>e.record).filter(r=>r.type===kind && r.id===id);
+        return matches.length===1 ? matches[0] : null;
+      };
+      const linkedDeployment = incident?.deploymentId ? uniqueRef('deployment',incident.deploymentId) : null;
+      const anchor = linkedDeployment ?? (incident?.deploymentId ? null : active);
+      const references = new Map();
+      let partial = Boolean(incident?.deploymentId && !linkedDeployment);
+      function resolveRefs(owner, field, type, label) {
+        for (const id of owner?.[field] ?? []) {
+          const referenced = uniqueRef(type,id);
+          if (!referenced) { partial = true; continue; }
+          const list = references.get(exactKey(referenced)) ?? [];
+          list.push({ from:describe(owner), field, label });
+          references.set(exactKey(referenced),list);
+        }
+      }
+      resolveRefs(anchor,'changeIds','change','배포 원본의 changeIds');
+      resolveRefs(anchor,'issueIds','issue','배포 원본의 issueIds');
+      resolveRefs(incident,'changeIds','change','장애 원본의 changeIds');
+      const relevantIssueIds = [incident?.id, ...(anchor?.issueIds ?? [])].filter(Boolean);
+      for (const {record} of windowEntries) {
+        if (record.type !== 'change') continue;
+        const linkedIssues = (record.issueIds ?? []).filter(id=>relevantIssueIds.includes(id));
+        for (const id of linkedIssues) {
+          const issue = uniqueRef('issue',id);
+          if (!issue) { partial = true; continue; }
+          const links = references.get(exactKey(record)) ?? [];
+          links.push({ from:describe(record), field:'issueIds', label:'변경 원본의 issueIds', target:describe(issue) });
+          references.set(exactKey(record),links);
+        }
+      }
+      const timeline = windowEntries.map(({record})=>{
+        const links = references.get(exactKey(record)) ?? [];
+        return { ...describe(record), relation:links.length ? 'direct' : record.type==='change' ? 'near' : 'event', links, isActive:active ? exactKey(record)===exactKey(active) : false };
+      });
+      const notes = [];
+      if (conflicting) notes.push({ code:'CONFLICT', message:'같은 적용 시각에 서로 다른 성공 배포 기록이 있습니다.' });
+      else if (!active) notes.push({ code:'NO_APPLIED', message:'이 시각까지 성공한 배포 기록을 찾지 못했습니다.' });
+      else if (!active.config) notes.push({ code:'NO_CONFIG', message:'이 배포의 설정 버전을 확인할 수 없습니다.' });
+      if (partial) notes.push({ code:'UNRESOLVED', message:'일부 원본 참조를 확인할 수 없습니다. 확인된 근거를 표시합니다.' });
+      return {
+        status:notes.length ? activeState || timeline.length ? 'PARTIAL' : 'NO_DATA' : 'OK',
+        scope:{project:input.project,service:input.service,environment:input.environment},
+        asOf:new Date(asOf).toISOString(), windowStart:new Date(asOf-dayMs).toISOString(), intent:parsed.intent,
+        state:activeState, anchor:anchor ? describe(anchor) : null, incident:incident ? describe(incident) : null, timeline, notes,
+        conflictingEvidence:conflicting ? current.map(describe) : []
+      };
+    }
+    return { importRecords, scopes, query, openSource };
+  }
+
+  function seededStore() {
+    const store = createStore();
+    store.importRecords('admin',initial,stamp('10:30'));
+    return store;
+  }
+  function testBatch(size) {
+    return [...initial, ...Array.from({length:size-initial.length},(_,i)=>baseRecord('PERF-'+String(i+1),'change','09:00','성능 시험용 변경 '+String(i+1),{target:'config'}))];
+  }
+  return { VERSION, scope, date, stamp, timeValue, createStore, seededStore, reference, exactKey,
+    samples:{ initial,rollback,privateSample,unavailable,collision }, testBatch };
+})();
+
+const InvestigationCases = (() => {
+  const cases = [
+    { key:'search', service:'search-api', title:'검색 응답 지연', time:'10:20', issue:'I-17', starter:'장애 직전에 무엇이 바뀌었나요?', clue:'배포에 포함된 변경과 시간만 가까운 변경 비교' },
+    { key:'checkout', service:'checkout-api', title:'결제 실패 급증', time:'14:22', issue:'I-42', starter:'결제 오류가 늘기 직전에 무엇이 바뀌었나요?', clue:'오류 발생부터 롤백까지 추적' },
+    { key:'media', service:'media-api', title:'이미지 미리보기 장애', time:'15:25', issue:'I-51', starter:'15:25에 어떤 버전과 설정이 적용됐나요?', clue:'확인된 배포와 누락된 설정 근거 구분' },
+    { key:'webhook', service:'webhook-worker', title:'웹훅 전송 지연', time:'17:32', issue:'I-63', starter:'지연이 어떤 배포와 연결되나요?', clue:'직접 참조가 없을 때 조사 후보 찾기' },
+    { key:'billing', service:'billing-job', title:'청구 작업 지연', time:'18:18', issue:'I-71', starter:'D-71의 적용 시각과 수집 시각을 비교해줘', clue:'늦게 수집된 성공 배포와 실패한 재배포 구분' },
+    { key:'auth', service:'auth-api', title:'인증 배포 기록 충돌', time:'19:12', issue:'I-81', starter:'19:12에 실제 적용된 버전은 무엇인가요?', clue:'같은 시각의 성공 배포 두 건을 원본에서 대조' }
+  ];
+  const stamp=Temporal.stamp;
+  function record(service,id,time,summary,fields) {
+    const type=id.startsWith('D')?'deployment':id.startsWith('I')?'issue':'change';
+    const base={...Temporal.scope,service,id,type,revision:1,source:{deployment:'deploy-log',change:'change-log',issue:'issue-log'}[type],occurredAt:stamp(time),summary};
+    return {
+      ...base,
+      ...(type==='deployment'?{action:'deploy',status:'success',...(fields?.status==='failed'?{}:{effectiveAt:stamp(time)})}:
+        type==='issue'?{issueKind:'incident',firstOccurredAt:stamp(time)}:{}),
+      ...fields
+    };
+  }
+  const records = [
+    record('checkout-api','D-40','13:00','결제 서비스 기존 배포',{version:'v2.7',config:'pay-11'}),
+    record('checkout-api','C-41','13:48','결제 게이트웨이 재시도 정책 변경',{target:'config'}),
+    record('checkout-api','C-42','14:03','결제 요청 서명 검증 코드 수정',{target:'code'}),
+    record('checkout-api','C-43','14:08','영수증 출력 문구 변경',{target:'code'}),
+    record('checkout-api','D-41','14:10','결제 서비스 신규 배포',{version:'v2.8',config:'pay-12',changeIds:['C-41','C-42']}),
+    record('checkout-api','I-42','14:22','카드 결제 실패율이 1%에서 12%로 증가',{deploymentId:'D-41'}),
+    record('checkout-api','D-42','14:37','이전 결제 버전으로 롤백',{version:'v2.7',config:'pay-11',action:'rollback',rollbackOf:'D-41'}),
+    record('media-api','D-50','14:35','미디어 서비스 기존 배포',{version:'v3.1',config:'media-04'}),
+    record('media-api','C-51','15:05','이미지 리사이즈 메모리 한도 변경',{target:'config'}),
+    record('media-api','C-52','15:11','미리보기 인코더 변경',{target:'code'}),
+    record('media-api','D-51','15:15','미리보기 배포 · 설정 버전 미기록',{version:'v3.2',changeIds:['C-51','C-52','C-59']}),
+    record('media-api','I-51','15:25','대형 이미지의 미리보기 요청에서 HTTP 503 발생',{deploymentId:'D-51'}),
+    record('webhook-worker','D-60','16:00','웹훅 워커 배포',{version:'v1.9',config:'hook-03'}),
+    record('webhook-worker','C-61','17:10','웹훅 전송 큐의 동시성 변경',{target:'config'}),
+    record('webhook-worker','C-62','17:20','외부 수신 실패 재시도 코드 수정',{target:'code'}),
+    record('webhook-worker','I-63','17:32','외부 웹훅 전송 대기시간이 2분을 초과',{})
+  ];
+  const billing = [
+    record('billing-job','D-70','17:40','청구 작업 기존 배포',{version:'v1.7',config:'bill-08'}),
+    record('billing-job','C-71','17:58','청구 작업 배치 크기 설정 변경',{target:'config'}),
+    record('billing-job','I-71','18:14','정기 청구 작업 대기열이 20분 이상 누적',{deploymentId:'D-71'}),
+    record('billing-job','D-72','18:16','청구 작업 재배포 실패',{version:'v1.9',config:'bill-10',status:'failed'})
+  ];
+  const delayed = record('billing-job','D-71','18:05','청구 작업 배포 · 원본이 뒤늦게 수집됨',{version:'v1.8',config:'bill-09',changeIds:['C-71']});
+  const auth = [
+    record('auth-api','D-80','18:50','인증 서비스 기존 배포',{version:'v4.2',config:'auth-20'}),
+    record('auth-api','D-81','19:05','인증 배포 기록 · 릴리스 로그',{version:'v4.3',config:'auth-21'}),
+    {...record('auth-api','D-82','19:05','인증 배포 기록 · 운영 로그',{version:'v4.4',config:'auth-22'}),source:'ops-deploy-log'},
+    record('auth-api','I-81','19:12','인증 요청에서 HTTP 401 응답 비율 증가',{})
+  ];
+  const imports = [
+    {records,collectedAt:stamp('18:05')},
+    {records:[...billing,delayed],collectedAt:stamp('18:50')},
+    {records:auth,collectedAt:stamp('19:30')}
+  ];
+  return {cases,records,imports};
+})();
+
+const IncidentInvestigator = (() => {
+  const key=record=>record && Temporal.exactKey(record);
+  const baseline='장애 직전에 무엇이 바뀌었나요?';
+  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const time=at=>clock.format(new Date(at)).replace(/:00$/,'');
+  const phrase=r=>r.summary+'('+r.id+')';
+  const distinct=records=>[...new Map(records.filter(Boolean).map(r=>[key(r),r])).values()];
+  const scopeFor=incident=>({...Temporal.scope,service:incident.service});
+  const read=(store,role,record)=>record ? store.openSource(role,record).source : null;
+  function query(store,role,incident,asOf) {
+    return store.query(role,{...scopeFor(incident),asOf:Temporal.stamp(asOf),question:baseline});
+  }
+
+  function infer(prompt, focus) {
+    if (/알림|실행해|삭제|롤백해|바꿔줘|배포해|수정해/.test(prompt)) return 'unknown';
+    if (/롤백|복구|되돌/.test(prompt)) return 'rollback';
+    if (/수집.{0,8}(시각|시간|언제)|늦게 수집/.test(prompt)) return 'timing';
+    if (/충돌|실패한.{0,8}(재)?배포/.test(prompt) && !/원인|왜/.test(prompt)) return 'state';
+    if (/\b[DCI]-\d+\b/i.test(prompt) || (focus && /이 (기록|변경|배포|이슈)|그(건|거| 변경| 기록| 배포| 이슈)|왜/.test(prompt))) return 'record';
+    if (/확정|원인|왜|책임|때문/.test(prompt)) return 'cause';
+    if (/흐름|순서|타임라인|언제부터/.test(prompt)) return 'timeline';
+    if (/증상|영향|오류율|실패율|이슈|현상/.test(prompt) && !/배포|버전|직전|변경|설정/.test(prompt)) return 'symptom';
+    if (/버전|설정|당시 상태|적용|실행 중/.test(prompt) && !/바뀌|변경|직전/.test(prompt)) return 'state';
+    if (/확인해 볼|다음|뭘 확인|어디부터|무엇부터|점검/.test(prompt)) return 'next';
+    if (/근거|출처|원본|직전|바뀌|변경|연결|참조|포함|직접|차이|후보|관련/.test(prompt)) return 'changes';
+    return 'unknown';
+  }
+
+  function answer({store,role,incident,cutoff,prompt,focus}) {
+    const explicit=[...prompt.matchAll(/(?:^|[^\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])/g)];
+    if (explicit.length>1) return {text:'먼저 조회할 기준 시각을 하나 알려주세요. 롤백 전후는 “롤백 전후를 비교해줘”로 물어볼 수 있어요.'};
+    if (explicit.some(([,h,m,s])=>+h>23 || +m>59 || (s && +s>59))) return {text:'시각을 다시 알려주세요. 예를 들어 10:20처럼 24시간제로 입력하면 조회할 수 있어요.'};
+    const [,h,m,s]=explicit[0] || [];
+    const asOf=h ? h.padStart(2,'0')+':'+m+(s?':'+s:'') : cutoff;
+    const intent=infer(prompt,focus);
+    if (intent==='unknown') return {text:'이 사례의 배포 버전, 변경 이력, 장애 로그를 조사할 수 있어요. “그때 어떤 버전이었어?” 또는 “장애 전후 흐름을 보여줘”처럼 물어보세요.'};
+    let result=query(store,role,incident,asOf);
+    if (!result.timeline) return {text:result.message || '이 범위를 조회할 수 없어요.'};
+    let next=asOf;
+    let text='';
+    let citations=[];
+    let remember=focus;
+    const direct=result.timeline.filter(e=>e.relation==='direct' && e.type==='change');
+    const near=result.timeline.filter(e=>e.relation==='near' && e.type==='change');
+    const active=result.state?.evidence;
+    const knownIssue=result.incident;
+    const issueSource=read(store,role,knownIssue);
+    const list=(records,max=3)=>records.slice(0,max).map(phrase).join(', ')+(records.length>max?' 외 '+(records.length-max)+'건':'');
+    const stateLabel=value=>value ? value.version+(value.config?' / '+value.config:' · 설정 미확인') : '적용 상태 미확인';
+
+    if (intent==='timing') {
+      const id=prompt.match(/\bD-\d+\b/i)?.[0].toUpperCase();
+      const record=id ? result.timeline.find(item=>item.id===id && item.type==='deployment') : active;
+      const original=read(store,role,record);
+      if (!original) text='이 시각까지 열람할 수 있는 배포 원본을 찾지 못했어요. 배포 ID와 조회 기준 시각을 확인해 주세요.';
+      else {
+        text=original.status==='success'
+          ? original.id+'의 실제 적용은 '+time(original.effectiveAt)+' KST, 기록 수집은 '+time(original.collectedAt)+' KST입니다. 지금 확보한 기록으로 당시 적용 버전을 재구성했어요.'
+          : original.id+'은 '+time(original.occurredAt)+' KST에 발생한 실패 기록이고, '+time(original.collectedAt)+' KST에 수집됐어요. 성공 적용 시각은 기록돼 있지 않아요.';
+        citations=[record];
+        remember=record;
+      }
+    } else if (intent==='record') {
+      const id=prompt.match(/\b[DCI]-\d+\b/i)?.[0].toUpperCase() || focus?.id;
+      const r=distinct([...result.timeline,result.anchor,result.incident,active]).find(item=>item.id===id);
+      if (!r) text=id ? id+' 기록은 이 사례의 조회 범위에서 확인되지 않아요. 다른 시각이나 사례로 바꿔 확인할 수 있어요.' : '어느 기록인지 알려주세요. 답변 아래 근거를 선택하거나 “C-23은 왜 후보야?”처럼 기록 ID를 입력해 보세요.';
+      else {
+        const original=store.openSource(role,r);
+        if (original.status!=='OK') text=r.id+'은 목록에 있지만 원본을 열 수 없어요. 원본 내용을 확인하기 전에는 관계를 단정하기 어려워요.';
+        else if (r.relation==='direct') text=r.id+'은 '+time(r.at)+'에 기록된 '+r.summary+'입니다. '+r.links.map(l=>l.from.id+'의 '+l.field).join(', ')+'에서 참조를 확인했어요. 이 관계는 기록 간 연결을 보여줍니다.';
+        else if (r.relation==='near') text=r.id+'은 '+time(r.at)+'의 '+r.summary+'입니다. 같은 서비스·환경에서 시각이 가까워 후보에 올렸지만, 배포나 장애 기록에서 직접 참조를 찾지 못했어요. 실제 적용 여부는 배포 원본이나 운영 로그로 더 확인해야 해요.';
+        else text=r.id+'은 '+time(r.at)+'의 '+r.summary+' 기록입니다.'+(original.source.deploymentId?' 이 이슈는 '+original.source.deploymentId+'을 참조해요.':'')+(original.source.rollbackOf?' '+original.source.rollbackOf+' 배포를 되돌린 기록이에요.':'');
+        citations=distinct([r,...(r.links ?? []).map(link=>link.from),r.relation==='near'?result.anchor:null]);
+        remember=r;
+      }
+    } else if (intent==='rollback') {
+      if (!h) result=query(store,role,incident,'23:59:59');
+      const roll=result.timeline.filter(r=>r.type==='deployment' && read(store,role,r)?.action==='rollback').at(-1);
+      if (!roll) {
+        text=(h?asOf+'까지 ':'현재 등록된 기록에서 ')+'성공한 롤백을 찾지 못했어요. 복구 여부를 확인하려면 롤백 기록이 필요합니다.'+(incident.key==='search'?' 데이터 관리자에서 D-03 샘플을 등록해 볼 수 있어요.':'');
+        result=query(store,role,incident,asOf);
+        citations=[result.state?.evidence,result.incident];
+      } else {
+        next=h ? asOf : time(roll.at);
+        result=query(store,role,incident,next);
+        const before=query(store,role,incident,incident.time);
+        text=time(roll.at)+'에 '+roll.id+' 롤백이 적용됐어요. 장애 발생 시점 '+incident.time+'에는 '+stateLabel(before.state)+', '+next+'에는 '+stateLabel(result.state)+'입니다. 두 시점의 적용 기록을 함께 확인할 수 있어요.';
+        citations=[before.state?.evidence,roll];
+        remember=roll;
+      }
+    } else if (intent==='state') {
+      text=asOf+' KST 기준 적용 상태는 '+stateLabel(result.state)+'입니다.'+(result.state?' '+time(result.state.validFrom)+'에 적용된 '+active.id+' 기록에서 확인했어요.':' '+(result.notes[0]?.message || ''));
+      if (result.state && !result.state.config) text+=' 배포 원본에 설정 버전이 없어 별도 확인이 필요해요.';
+      const failed=/실패|재배포/.test(prompt)?result.timeline.filter(e=>e.type==='deployment' && read(store,role,e)?.status==='failed').at(-1):null;
+      if (failed) text+=' '+failed.id+' 기록은 배포 실패로 분류돼 적용 버전 계산에서 제외했어요.';
+      if (result.conflictingEvidence.length) text+=' 충돌 원본은 '+result.conflictingEvidence.map(record=>record.id).join(', ')+'입니다.';
+      citations=[active,failed,...result.conflictingEvidence];
+      remember=active;
+    } else if (intent==='symptom') {
+      text=knownIssue ? time(knownIssue.at)+'의 '+knownIssue.id+'에서 확인한 증상은 “'+knownIssue.summary+'”입니다.'+(issueSource?.deploymentId?' 이슈 원본에 '+issueSource.deploymentId+' 배포가 참조돼 있어요.':' 이슈 원본에 배포 참조가 없어요.') : asOf+'까지 등록된 장애 이슈를 찾지 못했어요.';
+      citations=[knownIssue];
+      remember=knownIssue;
+    } else if (intent==='timeline') {
+      text=result.timeline.length ? '확인된 흐름을 시간순으로 정리했어요. 오른쪽 타임라인에서 각 기록을 열 수 있어요.' : asOf+'까지 표시할 기록이 없어요.';
+      citations=[result.anchor,knownIssue,active];
+    } else if (intent==='cause' || intent==='next') {
+      text='현재 근거로는 원인을 확정하기 어려워요. '+(direct.length?'먼저 배포에 연결된 '+list(direct,2)+'의 변경 내용과 장애 지표가 함께 바뀐 시점을 대조해 보세요.':'장애 시점의 실행 환경 로그와 배포 원본을 대조해 실제 적용된 변경부터 확인해 보세요.')+(near.length?' 시간상 인접한 '+near[0].id+'은 추가 확인이 필요한 후보예요.':'');
+      citations=[result.anchor,knownIssue,...direct.slice(0,2),near[0]];
+    } else {
+      const applied=result.anchor || active;
+      if (direct.length) {
+        text=(applied?time(applied.at)+'의 '+applied.id+' 배포를 기준으로 봤어요. ':'')+'원본에 명시된 변경은 '+list(direct)+'입니다.'+(near.length?' '+list(near,2)+'은 시간상 인접 후보예요. 원본에서 직접 연결은 확인되지 않았어요.':'');
+      } else if (near.length) {
+        text='배포나 장애 기록에서 직접 연결된 변경을 확인하지 못했어요. '+list(near)+'은 같은 범위의 시간상 인접 후보입니다.';
+      } else text=asOf+'까지 조사 범위에 표시할 변경 기록을 찾지 못했어요.';
+      if (knownIssue && !issueSource?.deploymentId) text+=' '+knownIssue.id+'에는 배포 참조가 없어요.';
+      if (result.notes.some(n=>n.code==='UNRESOLVED')) text+=' 일부 참조 원본은 등록된 기록에서 찾을 수 없어요.';
+      citations=[applied,...direct.slice(0,3),...near.slice(0,2),knownIssue];
+    }
+    const turns=intent==='timeline' ? result.timeline.slice(-8) : [];
+    return {text,citations:distinct(citations),turns,view:intent==='timeline'?'timeline':'graph',result,cutoff:next,focus:remember,intent};
+  }
+
+  function graph(store,role,result) {
+    if (!result?.timeline) return {lanes:{change:[],deployment:[],issue:[]},edges:[],omitted:0};
+    const changes=result.timeline.filter(e=>e.type==='change');
+    const direct=changes.filter(e=>e.relation==='direct');
+    const near=changes.filter(e=>e.relation!=='direct');
+    const candidates=[...direct,...near].slice(0,5);
+    const byId=id=>result.timeline.find(r=>r.id===id);
+    const rollbacks=result.timeline.filter(e=>e.type==='deployment' && read(store,role,e)?.action==='rollback');
+    const failed=result.timeline.filter(e=>e.type==='deployment' && read(store,role,e)?.status==='failed').at(-1);
+    const deployed=distinct([result.anchor,result.state?.evidence,...rollbacks.slice(-1),failed,...result.conflictingEvidence]).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+    const issue=result.incident;
+    const lanes={change:candidates,deployment:deployed,issue:issue?[issue]:[]};
+    const visible=new Set(Object.values(lanes).flat().map(key));
+    const edges=[];
+    const link=(a,b,kind)=>{if (a && b && key(a)!==key(b) && visible.has(key(a)) && visible.has(key(b))) edges.push({from:key(a),to:key(b),kind});};
+    for (const row of candidates) {
+      if (row.relation==='direct') {
+        for (const edge of row.links) link(row,key(edge.from)===key(row)?edge.target:edge.from,'direct');
+      } else link(row,result.anchor,'near');
+    }
+    const relatedDeployment=read(store,role,issue)?.deploymentId;
+    if (relatedDeployment) link(deployed.find(r=>r.id===relatedDeployment),issue,'direct');
+    for (const row of rollbacks) link(byId(read(store,role,row)?.rollbackOf),row,'direct');
+    return {lanes,edges,omitted:changes.length-candidates.length};
+  }
+
+  return {query,answer,graph,time,key};
+})();
+
+const SITE_SECTIONS = [{"id": "app-overview", "page": "agent", "anchor": "tg-agent-title", "terms": ["웹사이트", "사이트", "앱 소개", "앱 용도", "사이트 목적", "뭐 하는", "뭘 할 수", "뭐 할 수", "무슨 사이트", "도구 소개", "Temporal GraphRAG", "overview"], "title": "장애가 난 시점, 무엇이 바뀌었을까요?", "text": "운영·개발팀을 위한 조사 에이전트입니다. 흩어진 배포·변경·장애 로그를 연결해 당시 상태와 근거를 확인합니다. 운영 장애 시점에 적용된 버전·설정을 확인하고, 관련 변경과 원본 근거를 비교할 수 있습니다. 현재 웹앱에는 여섯 개 합성 사례가 있습니다."}, {"id": "app-chat", "page": "agent", "anchor": "tg-chat-heading", "terms": ["앱 사용법", "사용법", "사용 방법", "이용 방법", "처음", "시작", "어떻게 쓰", "샘플 시나리오", "질문 보내", "후속 질문", "사용 가이드", "도움말", "how to use"], "title": "조사 에이전트", "text": "상단 샘플 시나리오를 선택한 뒤 조사 에이전트에 질문합니다. 예시 질문 버튼을 누르거나, 직접 입력하고 보내기를 누릅니다. 선택한 사례와 이전 질문을 바탕으로 후속 질문을 이어갈 수 있습니다."}, {"id": "app-graph", "page": "agent", "anchor": "tg-flow-heading", "view": "graph", "terms": ["그래프", "실선", "점선", "연결선", "명시적 연결", "시간상 인접", "노드", "graph"], "title": "근거 흐름", "text": "근거 흐름의 그래프는 변경 후보·배포 및 복구·장애 이슈를 연결합니다. 실선은 기록의 명시적 참조, 점선은 시간상 인접 후보를 표시합니다. 연결만으로 장애 원인이 확정되지는 않습니다."}, {"id": "app-timeline", "page": "agent", "anchor": "tg-flow-heading", "view": "timeline", "title": "타임라인", "terms": ["타임라인", "시간순으로 보는 법", "시간 흐름 화면", "timeline"], "text": "근거 흐름 오른쪽의 타임라인 버튼을 누르면 기준 시각까지의 기록을 시각 순서로 볼 수 있습니다. 행을 누르면 해당 원본 근거를 엽니다."}, {"id": "app-sources", "page": "agent", "anchor": "tg-flow-heading", "title": "원본 근거", "terms": ["원본", "출처", "근거 번호", "근거 버튼", "인용", "로그 열", "어디서 확인", "source panel"], "text": "답변의 원본 근거 번호, 그래프 노드, 타임라인 행을 눌러 원본 패널을 엽니다. 출처·원본 ID·개정·근거 시각·수집 시각과 샘플 JSON을 확인할 수 있습니다."}, {"id": "app-records", "page": "investigate", "anchor": "ti-investigation-title", "terms": ["기록 조회", "조회 메뉴", "조사하기 버튼", "기준 날짜", "조회 화면"], "title": "기록 조회", "text": "기준 시각에 적용된 배포와 관련 변경을 확인합니다. 기록 조회에서 프로젝트, 서비스, 환경, 기준 날짜와 KST 시각을 지정한 뒤 조사하기를 누릅니다. 시각은 HH:MM 또는 HH:MM:SS를 사용합니다."}, {"id": "app-import", "page": "intake", "anchor": "ti-intake-title", "terms": ["가져오기", "가져와", "등록", "json", "업로드", "데이터 관리자", "샘플 파일", "권한", "import"], "title": "기록 가져오기", "text": "공통 JSON으로 변경·배포·이슈 기록을 등록합니다. 샘플 역할을 데이터 관리자로 바꾼 뒤 JSON 배열을 붙여넣거나 JSON 파일을 선택하여 기록 등록을 누릅니다. 가져온 기록은 로컬 데모에서 조회할 수 있습니다."}, {"id": "app-modes", "page": "agent", "anchor": "tg-mode", "title": "답변 모드", "terms": ["답변 모드", "로컬 데모", "openai", "api 키", "api 모드", "키 입력", "오프라인"], "text": "로컬 데모는 내장 조회 규칙과 앱 안내를 사용합니다. OpenAI API 모드는 질문과 필요한 합성 근거 또는 앱 안내 문서를 OpenAI로 보내 답변을 작성합니다. 터미널에 API 키를 설정해야 선택할 수 있습니다."}];
+const SiteKnowledge = (() => {
+  const question='이 웹사이트는 뭐 하는 사이트야?';
+  const product=/웹\s*사이트|사이트|(?:이|지금\s*보는|우리)\s*앱|조사\s*에이전트|이\s*(?:에이전트|서비스|도구)|여기(?:서|에선|에서는)|^(?:너는|넌|너)\s|temporal\s*graphrag/i;
+  const capability=/뭘\s*(?:하|할\s*수)|뭐\s*(?:하|할\s*수)|무엇을\s*(?:하|할\s*수)|(?:어떤|무슨)\s*(?:사이트|앱|도구|서비스|기능|용도)|기능(?:이|은|을)?\s*(?:뭐|무엇|알려|소개|설명)|용도|목적|소개|사용\s*(?:법|방법)|어떻게\s*(?:쓰|사용|이용)/;
+  const whatIsThis=/^(?:(?:이|지금\s*보는)\s*)?(?:웹\s*사이트|사이트|앱|(?:조사\s*)?에이전트|서비스|도구|여기)(?:는|은|가|이)?\s*뭐(?:야|예요|에요|지)\s*[?!.]*$/;
+  const usage=/^(?:사용\s*(?:법|방법)|이용\s*(?:법|방법)|도움말|어떻게\s*(?:써|쓰나요|사용해|사용하나요|사용하는\s*거야))(?:\s*(?:좀|을|를|은|이|가|알려\s*줘(?:요)?|알려\s*주세요|설명해\s*줘|보여\s*줘|뭐(?:야|예요|에요)))*\s*[?!.]*$/;
+  const recordOrTime=/\b(?:[CDI]-\d+|[a-z]+-(?:api|worker|job))\b|\d{1,2}:\d{2}/i;
+  const uiTopic=/실선|점선|연결선|(?:원본|출처|근거)\s*(?:번호|버튼|패널)|타임라인\s*(?:버튼|탭)|기록\s*(?:가져오기|조회\s*메뉴)|답변\s*모드|로컬\s*데모|API\s*키|JSON\s*(?:파일|배열)/i;
+  const how=/어디|어떻|어떡|하는\s*법|무슨\s*뜻|뜻이|차이|알려|열어|가져와|등록/;
+  const compact=value=>value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const byId=new Map(SITE_SECTIONS.map(doc=>[doc.id,doc]));
+  const normalized=SITE_SECTIONS.map(doc=>({doc,terms:[...new Set([doc.title,...doc.terms].map(compact))]}));
+  const get=id=>byId.get(id);
+
+  function isGuideQuestion(prompt) {
+    if (recordOrTime.test(prompt)) return false;
+    return usage.test(prompt) || whatIsThis.test(prompt) ||
+      (product.test(prompt) && capability.test(prompt)) || (uiTopic.test(prompt) && how.test(prompt));
+  }
+  function search(prompt, rewrite='') {
+    const original=compact(prompt);
+    const secondary=compact(rewrite);
+    const matches=normalized.map(({doc,terms})=>{
+      const score=terms.reduce((sum,term)=>sum+(original.includes(term)?Math.min(term.length,10)*2:
+        secondary.includes(term)?Math.min(term.length,10):0),0);
+      return {doc,score};
+    }).filter(item=>item.score>0).sort((left,right)=>right.score-left.score);
+    const docs=matches.slice(0,3).map(({doc})=>doc);
+    if (isGuideQuestion(prompt) && docs.length===0) docs.push(get('app-overview'),get('app-chat'));
+    if (docs.length===1 && docs[0].id==='app-overview') docs.push(get('app-chat'));
+    return docs;
+  }
+  function localAnswer(prompt) {
+    if (!isGuideQuestion(prompt)) return null;
+    const docs=search(prompt);
+    return {text:docs.map(doc=>doc.text).join('\n\n'),siteSources:docs.map(doc=>doc.id)};
+  }
+  return {question,isGuideQuestion,search,localAnswer,get};
+})();
+
+function mountInvestigationAgent({root, getStore, getRole, canUseLive, showPage, openSource, closeSource}) {
+  const find=selector=>root.querySelector(selector);
+  const section=find('[data-screen="agent"]');
+  const input=find('#tg-message');
+  const mode=find('#tg-mode');
+  const sendButton=find('[data-agent-send]');
+  const helpButton=find('[data-agent-help]');
+  const thread=find('[data-agent-thread]');
+  const graphStage=find('[data-agent-graph]');
+  const edgesLayer=find('[data-agent-edges]');
+  const graphView=find('[data-agent-graph-view]');
+  const timeline=find('[data-agent-timeline]');
+  const answerLegend=find('[data-agent-answer-legend]');
+  const evidence=IncidentInvestigator;
+  const cases=InvestigationCases.cases;
+  const allCaseButtons=[];
+  const graphNodes=new Map();
+  let answerNodes=new Set(), answerRelations=[];
+  let result, model, session, incident, focused=null, selectedKey=null, view='graph';
+  let visible=false, apiStatus=null, pending=null;
+  const promptSets={
+    search:['장애 직전에 무엇이 바뀌었나요?','C-23은 왜 후보야?','10:04:59에는 어떤 버전이었어?','이게 원인이라고 볼 수 있어?'],
+    checkout:['결제 오류가 늘기 직전에 무엇이 바뀌었나요?','롤백 전후를 비교해줘','장애 전후 흐름을 보여줘','오류율은 얼마나 바뀌었어?'],
+    media:['15:25에 어떤 버전과 설정이 적용됐나요?','직접 연결된 변경은 뭐야?','그럼 무엇부터 확인해?'],
+    webhook:['지연이 어떤 배포와 연결되나요?','그중 원인을 확정할 수 있어?','장애 전후 흐름을 보여줘'],
+    billing:['D-71의 적용 시각과 수집 시각을 비교해줘','실패한 재배포가 적용됐어?','18:04에는 어떤 버전이었어?'],
+    auth:['19:12에 실제 적용된 버전은 무엇인가요?','충돌한 원본을 보여줘','19:04에는 어떤 버전이었어?']
+  };
+
+  function element(tag,text,style) {
+    const el=document.createElement(tag);
+    if (text) el.textContent=text;
+    if (style) el.className=style;
+    return el;
+  }
+  function action(label,style,handler) {
+    const button=element('button',label,style);
+    button.type='button';
+    button.addEventListener('click',handler);
+    return button;
+  }
+  const onStore=()=>getStore();
+  const onRole=()=>getRole();
+  const typeName={change:'변경',deployment:'배포',issue:'장애'};
+  function welcome() {
+    return '이 사례에서 '+incident.time+' KST에 기록된 '+incident.title+'를 함께 확인해 볼게요. 아래 예시를 누르거나 직접 질문해 보세요.';
+  }
+  function paintPrompts() {
+    const options=promptSets[incident.key].filter(prompt=>prompt!==session.lastPrompt);
+    find('[data-agent-prompts]').replaceChildren(...options.slice(0,3).map(prompt=>action(prompt,'tg-prompt',()=>send(prompt))));
+  }
+  function setBusy(active) {
+    thread.setAttribute('aria-busy',String(active));
+    sendButton.disabled=active;
+    helpButton.disabled=active;
+    sendButton.textContent=active?'조사 중…':'보내기';
+    for (const button of section.querySelectorAll('[data-agent-prompts] button')) button.disabled=active;
+  }
+  function cancelPending() {
+    pending?.abort();
+    pending=null;
+    setBusy(false);
+  }
+  function refreshMode() {
+    const allowed=Boolean(apiStatus?.enabled && canUseLive());
+    mode.options[1].disabled=!allowed;
+    if (!allowed && mode.value==='openai') {
+      mode.value='local';
+      start(incident.key);
+    }
+    find('[data-agent-mode-status]').textContent=!canUseLive()
+      ? '가져온 기록은 로컬 데모에서만 조회합니다.'
+      : mode.value==='openai'
+        ? '질문과 관련 앱 문서 또는 합성 근거를 OpenAI에 보냅니다.'
+        : allowed ? 'OpenAI API를 선택할 수 있습니다.' : '로컬 조회 엔진으로 답변합니다.';
+  }
+  function highlight() {
+    for (const el of section.querySelectorAll('[data-agent-ref]')) {
+      const active=el.dataset.agentRef===selectedKey;
+      el.classList.toggle('tg-selected',active);
+      el.setAttribute('aria-pressed',String(active));
+    }
+  }
+  function choose(ref, trigger, snapshot=result) {
+    const event=snapshot?.timeline.find(row=>evidence.key(row)===evidence.key(ref));
+    focused=event || ref;
+    selectedKey=evidence.key(ref);
+    highlight();
+    openSource(ref,{focus:true,trigger,context:event?{...event,anchor:snapshot.anchor}:null});
+  }
+  function refAction(ref, title, style, snapshot) {
+    const button=action(title,style,event=>choose(ref,event.currentTarget,snapshot));
+    button.dataset.agentRef=evidence.key(ref);
+    button.setAttribute('aria-controls','ti-source-panel');
+    button.setAttribute('aria-pressed','false');
+    return button;
+  }
+  function focusTarget(target) {
+    if (target.tagName!=='SELECT') target.setAttribute('tabindex','-1');
+    target.focus({preventScroll:true});
+    target.scrollIntoView?.({block:'nearest'});
+  }
+  function siteAction(id) {
+    const doc=SiteKnowledge.get(id);
+    const button=action(doc.title,'tg-citation',()=>{
+      showPage(doc.page);
+      if (doc.view) setView(doc.view);
+      focusTarget(find('#'+doc.anchor));
+    });
+    button.dataset.agentSiteSource=id;
+    return button;
+  }
+  const usedLabel=()=>element('span','답변에 사용','ti-badge tg-answer-label');
+  const relationLabel=kind=>kind==='near'?'시간상 인접':'명시적 연결';
+  function traceList(rows, describe, isUsed) {
+    const list=element('ul','','tg-trace-list');
+    for (const row of rows) {
+      const item=element('li',describe(row));
+      if (isUsed(row)) item.append(usedLabel());
+      list.append(item);
+    }
+    return list;
+  }
+  function traceSnapshot(snapshot,role,cited,relations) {
+    const group=element('div','','tg-trace-snapshot');
+    if (snapshot.error) {
+      group.append(element('p','유효한 기준 시각을 찾지 못했습니다.'));
+      return group;
+    }
+    group.append(element('h4',role+' '+snapshot.as_of+' KST · 기록 '+snapshot.retrieval.count+'/'+snapshot.retrieval.eligible+'건'));
+    if (snapshot.state) group.append(element('p','적용 상태 '+snapshot.state.version+' · '+(snapshot.state.config ?? '설정 미확인')));
+    if (snapshot.timeline.length) group.append(traceList(snapshot.timeline,
+      row=>row.id+' · '+row.at_kst+' · '+row.summary,row=>cited.has(row.id)));
+    if (snapshot.relations.length) group.append(traceList(snapshot.relations,
+      edge=>edge.from+' → '+edge.to+' · '+relationLabel(edge.kind),edge=>relations.has(edge.id)));
+    return group;
+  }
+  function tracePanel(reply) {
+    const panel=element('details','','tg-api-trace');
+    panel.dataset.agentTrace='true';
+    const summary=reply.retrieval.type==='site'?'검색한 앱 안내 '+reply.retrieval.count+'건':
+      '기준 시각 근거 '+reply.retrieval.count+'/'+reply.retrieval.eligible+'건';
+    panel.append(element('summary','OpenAI에 전달된 근거 · '+summary));
+    panel.append(element('p','검색 결과가 처음 포함된 요청 순서입니다.','ti-small ti-muted'));
+    const cited=new Set((reply.citations ?? []).map(ref=>ref.id));
+    const docs=new Set(reply.siteSources ?? []);
+    const relations=new Set((reply.answerRelations ?? []).map(edge=>edge.id));
+    const labels={site:'앱 안내 문서',snapshot:'시점 조회',source:'원본 기록'};
+    for (const {request,kind,payload} of reply.trace) {
+      const group=element('div','','tg-trace-group');
+      group.append(element('h4','요청 '+request+' · '+labels[kind]));
+      if (payload.error) group.append(element('p','이 요청에 전달할 검색 결과가 없었습니다.'));
+      if (kind==='site') {
+        const documents=payload.site_documents ?? payload.documents ?? [];
+        if (!payload.error && !documents.length) group.append(element('p','일치한 안내 문서가 없습니다.'));
+        for (const doc of documents) {
+          const row=element('div','','tg-trace-doc');
+          row.append(element('strong',doc.title+' · '+doc.id));
+          if (docs.has(doc.id)) row.append(usedLabel());
+          row.append(element('p',doc.text));
+          group.append(row);
+        }
+      }
+      if (kind==='snapshot' && payload.primary) {
+        group.append(traceSnapshot(payload.primary,'기준',cited,relations));
+        if (payload.comparison) group.append(traceSnapshot(payload.comparison,'비교',cited,relations));
+      }
+      if (kind==='source' && payload.source) {
+        group.append(traceList([payload.source],row=>row.id+' · r'+row.revision+' · '+row.source+' · '+row.summary,row=>cited.has(row.id)));
+      }
+      const raw=element('details','','tg-trace-raw');
+      raw.append(element('summary','전달한 JSON 보기'),element('pre',JSON.stringify(payload,null,2)));
+      group.append(raw);
+      panel.append(group);
+    }
+    return panel;
+  }
+  function message(speaker,text,reply=null) {
+    const article=element('article','',speaker==='user'?'tg-message tg-user':'tg-message tg-reply');
+    article.append(element('p',speaker==='user'?'나':'조사 에이전트','tg-speaker'),element('p',text,'tg-message-copy'));
+    if (reply?.turns?.length) {
+      const list=element('ol','','tg-chat-steps');
+      for (const item of reply.turns) {
+        const line=element('li');
+        line.append(refAction(item,evidence.time(item.at)+' · '+item.summary,'tg-step',reply.result));
+        list.append(line);
+      }
+      article.append(list);
+    }
+    if (reply?.citations?.length) {
+      const refs=element('div','','tg-citations');
+      refs.append(element('span','원본 근거'));
+      refs.append(...reply.citations.map(ref=>refAction(ref,ref.id,'tg-citation',reply.result)));
+      if (reply.result) {
+        const graphButton=action('그래프에서 보기','tg-citation',()=>{
+          applyInvestigation(reply,'graph');
+          focusTarget(find('#tg-flow-heading'));
+        });
+        graphButton.dataset.agentShowAnswerGraph='true';
+        refs.append(graphButton);
+      }
+      article.append(refs);
+    }
+    if (reply?.siteSources?.length) {
+      const refs=element('div','','tg-citations');
+      refs.append(element('span','앱 안내 출처'),...reply.siteSources.filter(id=>SiteKnowledge.get(id)).map(siteAction));
+      article.append(refs);
+    }
+    if (reply?.trace?.length) article.append(tracePanel(reply));
+    thread.append(article);
+    if (speaker==='user') article.dataset.question='true';
+    if (thread.children.length>11) thread.firstElementChild.remove();
+    if (speaker==='agent' && thread.lastElementChild === article) thread.scrollTop=thread.scrollHeight;
+  }
+
+  function recordBadge(ref) {
+    if (ref.type==='deployment' && onStore().openSource(onRole(),ref).source?.status==='failed') return '배포 실패';
+    return ref.relation==='direct'?'명시적 연결':ref.relation==='near'?'시간상 인접':typeName[ref.type];
+  }
+  function node(ref) {
+    const button=refAction(ref,'','tg-node',result);
+    const known=result.timeline.find(row=>evidence.key(row)===evidence.key(ref));
+    const used=answerNodes.has(evidence.key(ref));
+    const badge=recordBadge(known || ref)+(used?' · 답변 근거':'');
+    if (used) button.className+=' tg-node-evidence';
+    button.dataset.relation=known?.relation || ref.type;
+    button.append(element('span',ref.id+' · '+evidence.time(ref.at),'tg-node-id'),element('strong',ref.summary),element('span',badge,'tg-node-kind'));
+    graphNodes.set(evidence.key(ref),button);
+    return button;
+  }
+  const edgeKey=({from,to,kind})=>[kind,...[from,to].sort()].join('|');
+  function drawEdges() {
+    if (!visible || graphView.hidden || !model) return;
+    const bounds=graphStage.getBoundingClientRect();
+    if (bounds.width<=0 || bounds.height<=0) return;
+    edgesLayer.setAttribute('viewBox','0 0 '+bounds.width+' '+bounds.height);
+    const emphasized=new Set(answerRelations.map(edge=>edgeKey({from:edge.fromKey,to:edge.toKey,kind:edge.kind})));
+    const paths=model.edges.map(link=>{
+      const from=graphNodes.get(link.from).getBoundingClientRect();
+      const to=graphNodes.get(link.to).getBoundingClientRect();
+      const x=from.right-bounds.left;
+      const y=from.top+from.height/2-bounds.top;
+      const endX=to.left-bounds.left;
+      const endY=to.top+to.height/2-bounds.top;
+      const mid=(x+endX)/2;
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      if (to.left<=from.right) {
+        const beyond=Math.min(bounds.width-1,Math.max(from.right,to.right)-bounds.left+12);
+        path.setAttribute('d','M '+x+' '+y+' C '+beyond+' '+y+', '+beyond+' '+endY+', '+(to.right-bounds.left)+' '+endY);
+      } else {
+        path.setAttribute('d','M '+x+' '+y+' C '+mid+' '+y+', '+mid+' '+endY+', '+endX+' '+endY);
+      }
+      const style=link.kind==='near'?'tg-edge-near':'tg-edge-direct';
+      const used=emphasized.has(edgeKey(link));
+      path.setAttribute('class',style+(used?' tg-edge-evidence':''));
+      if (used) path.setAttribute('data-agent-edge-used','true');
+      path.setAttribute('fill','none');
+      return path;
+    });
+    edgesLayer.replaceChildren(...paths);
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(drawEdges):null;
+  observer?.observe(graphStage);
+  function setView(next) {
+    view=next;
+    graphView.hidden=next!=='graph';
+    timeline.hidden=next!=='timeline';
+    for (const el of section.querySelectorAll('[data-agent-view]')) el.setAttribute('aria-pressed',String(el.dataset.agentView===next));
+    requestAnimationFrame(drawEdges);
+  }
+
+  function paintResult(next) {
+    result=next;
+    model=evidence.graph(onStore(),onRole(),next);
+    const visibleKeys=new Set(Object.values(model.lanes).flat().map(evidence.key));
+    for (const row of next?.timeline ?? []) {
+      const id=evidence.key(row);
+      if (!answerNodes.has(id) || visibleKeys.has(id)) continue;
+      model.lanes[row.type].push(row);
+      visibleKeys.add(id);
+      if (row.type==='change') model.omitted--;
+    }
+    const edgeKeys=new Set(model.edges.map(edgeKey));
+    for (const edge of answerRelations) {
+      const candidate={from:edge.fromKey,to:edge.toKey,kind:edge.kind};
+      const id=edgeKey(candidate);
+      if (!edge.times.includes(session.cutoff) || !visibleKeys.has(candidate.from) ||
+          !visibleKeys.has(candidate.to) || edgeKeys.has(id)) continue;
+      edgeKeys.add(id);
+      model.edges.push(candidate);
+    }
+    answerLegend.hidden=![...answerNodes].some(id=>visibleKeys.has(id));
+    graphNodes.clear();
+    for (const lane of ['change','deployment','issue']) {
+      find('[data-agent-lane="'+lane+'"]').replaceChildren(...(model.lanes[lane].length?model.lanes[lane].map(node):[element('p','확인된 기록 없음','tg-lane-empty')]));
+    }
+    const list=result?.timeline ?? [];
+    timeline.replaceChildren(...(list.length?list.map(ref=>{
+      const li=element('li');
+      const item=refAction(ref,'','tg-time-row',result);
+      const relation=recordBadge(ref);
+      item.append(element('time',evidence.time(ref.at)),element('span',ref.id+' · '+ref.summary),element('small',relation));
+      li.append(item);
+      return li;
+    }):[element('li','조회 구간에 표시할 기록이 없어요.','ti-empty ti-muted ti-small')]));
+    const caption=incident.service+' / prod · '+session.cutoff+' KST';
+    find('[data-agent-context]').textContent=caption;
+    find('[data-agent-graph-context]').textContent='기준 '+session.cutoff+' KST · 직전 24시간';
+    const note=model.omitted>0
+      ? '변경 '+model.omitted+'건은 타임라인에서 더 볼 수 있습니다.'
+      : '연결선은 기록 간 참조 또는 시간상 인접을 표시합니다.';
+    const elsewhere=[...answerNodes].some(id=>!visibleKeys.has(id)) ||
+      answerRelations.some(edge=>!edgeKeys.has(edgeKey({from:edge.fromKey,to:edge.toKey,kind:edge.kind})));
+    find('[data-agent-relation-note]').textContent=note+(elsewhere?' 다른 시점의 인용 근거는 답변에서 확인할 수 있습니다.':'');
+    highlight();
+    requestAnimationFrame(drawEdges);
+  }
+
+  function start(key, ask=false) {
+    cancelPending();
+    incident=cases.find(item=>item.key===key) || cases[0];
+    session={cutoff:incident.time,lastPrompt:'',history:[]};
+    focused=null;
+    selectedKey=null;
+    answerNodes=new Set();
+    answerRelations=[];
+    closeSource();
+    input.value='';
+    for (const button of allCaseButtons) button.setAttribute('aria-pressed',String(button.dataset.case===incident.key));
+    thread.replaceChildren();
+    message('agent',welcome());
+    setView('graph');
+    paintResult(evidence.query(onStore(),onRole(),incident,incident.time));
+    paintPrompts();
+    if (ask) send(incident.starter);
+  }
+  function applyInvestigation(reply,display=reply.view) {
+    if (session.cutoff!==reply.cutoff) {
+      closeSource();
+      selectedKey=null;
+    }
+    session.cutoff=reply.cutoff;
+    focused=reply.focus;
+    answerNodes=new Set(reply.citations.map(evidence.key));
+    answerRelations=reply.answerRelations ?? [];
+    paintResult(reply.result);
+    setView(display);
+  }
+  function receive(prompt,reply) {
+    session.lastPrompt=prompt;
+    if (reply.result) applyInvestigation(reply);
+    message('agent',reply.text,reply);
+    highlight();
+    paintPrompts();
+  }
+  async function sendLive(prompt) {
+    const controller=new AbortController();
+    pending=controller;
+    setBusy(true);
+    try {
+      const response=await fetch('/api/agent',{
+        method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+        body:JSON.stringify({
+          caseKey:incident.key,prompt,cutoff:session.cutoff,focusId:focused?.id,
+          history:session.history
+        })
+      });
+      const reply=await response.json();
+      if (pending!==controller) return;
+      if (!response.ok) {
+        message('agent',reply.error || 'OpenAI에 연결하지 못했어요.');
+        return;
+      }
+      receive(prompt,reply);
+      const scope=reply.siteSources?'site':'incident';
+      session.history=[...session.history,{role:'user',content:prompt,scope},{role:'assistant',content:reply.text,scope}].slice(-4);
+    } catch {
+      if (pending===controller) message('agent','조사 서버에 연결하지 못했어요. 서버가 실행 중인지 확인해 주세요.');
+    } finally {
+      if (pending===controller) {
+        pending=null;
+        setBusy(false);
+      }
+    }
+  }
+  function send(value,localHelp=false) {
+    const prompt=value.trim();
+    if (!prompt || !incident || pending) return;
+    input.value='';
+    message('user',prompt);
+    const guide=(localHelp || mode.value!=='openai')?SiteKnowledge.localAnswer(prompt):null;
+    if (guide) {
+      message('agent',guide.text,guide);
+      return;
+    }
+    if (mode.value==='openai') {
+      void sendLive(prompt);
+      return;
+    }
+    receive(prompt,evidence.answer({store:onStore(),role:onRole(),incident,cutoff:session.cutoff,prompt,focus:focused}));
+  }
+
+  for (const item of cases) {
+    const card=action('','tg-case',()=>start(item.key,true));
+    card.dataset.case=item.key;
+    card.append(element('span',item.service+' · '+item.time+' KST'),element('strong',item.title),element('small',item.clue));
+    allCaseButtons.push(card);
+  }
+  find('[data-agent-cases]').append(...allCaseButtons);
+  find('[data-agent-case-count]').textContent='합성 데이터 · '+cases.length+'개 사례';
+  sendButton.addEventListener('click',()=>send(input.value));
+  helpButton.addEventListener('click',()=>send(SiteKnowledge.question,true));
+  mode.addEventListener('change',()=>{
+    start(incident.key);
+    refreshMode();
+  });
+  refreshMode();
+  if (location.protocol==='http:' && location.hostname==='127.0.0.1') {
+    fetch('/api/status').then(response=>response.ok?response.json():null).then(status=>{
+      apiStatus=status;
+      refreshMode();
+    }).catch(()=>{});
+  }
+  input.addEventListener('keydown',event=>{
+    if (event.key==='Enter' && !event.isComposing) {
+      event.preventDefault();
+      send(input.value);
+    }
+  });
+  for (const button of section.querySelectorAll('[data-agent-view]')) button.addEventListener('click',()=>setView(button.dataset.agentView));
+  return {
+    activate(active) {
+      visible=active;
+      if (active) {
+        if (!session) start(cases[0].key);
+        else {
+          paintResult(evidence.query(onStore(),onRole(),incident,session.cutoff));
+          setView(view);
+        }
+      } else cancelPending();
+    },
+    reset() { start(cases[0].key); },
+    refreshMode,
+    sourceClosed() { selectedKey=null; highlight(); }
+  };
+}
+</script>
+<script>(() => {
+  const root = document.getElementById('temporal-investigation');
+  const q = selector => root.querySelector(selector);
+  const qa = selector => [...root.querySelectorAll(selector)];
+  const form = q('.ti-query');
+  const field = name => form.elements.namedItem(name);
+  const sourcePanel = q('#ti-source-panel');
+  const roleSelect = q('#ti-role-select');
+  const json = q('[data-json]');
+  const fileInput = q('[data-file]');
+  const questions = { changes:'장애 직전에 무엇이 바뀌었나요?', state:'당시 적용 버전은 무엇인가요?' };
+  const tformat = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const dformat = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+  const typeLabels = { deployment:'배포', change:'변경', issue:'이슈' };
+  let role = 'operator';
+  function seedStore() {
+    const seeded = Temporal.seededStore();
+    for (const batch of InvestigationCases.imports) seeded.importRecords('admin',batch.records,batch.collectedAt);
+    return seeded;
+  }
+  let store = seedStore();
+  let selected;
+  let displayed;
+  let previousTrigger;
+  let batch;
+  let fileSequence = 0;
+  let currentPage = '';
+  let hasImports = false;
+
+  function element(tag,text='',className='') {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function button(text, className, onClick) {
+    const node = element('button',text,className);
+    node.type = 'button';
+    node.addEventListener('click',onClick);
+    return node;
+  }
+  const short = value => tformat.format(new Date(value)).replace(/:00$/,'');
+  const full = value => dformat.format(new Date(value)) + ' ' + short(value) + ' KST';
+  const refLabel = value => value.id + ' · r' + value.revision;
+  const refKey = value => value && Temporal.exactKey(value);
+  function errorAt(selector, message) {
+    const error = q(selector);
+    error.textContent = message || '';
+    error.hidden = !message;
+  }
+  function defineRows(target, pairs) {
+    target.replaceChildren(...pairs.flatMap(([label,value])=>[element('dt',label),element('dd',value)]));
+  }
+  function selection(name, values, preference) {
+    const select = field(name);
+    const pick = preference ?? select.value;
+    select.replaceChildren(...[...new Set(values)].map(value=>{
+      const option = element('option',name === 'project' ? '프로젝트 '+value : value);
+      option.value = value;
+      return option;
+    }));
+    if ([...select.options].some(option=>option.value === pick)) select.value = pick;
+  }
+  function populateScopes(preferred = {}) {
+    const scopes = store.scopes(role);
+    selection('project',scopes.map(x=>x.project),preferred.project);
+    const project = scopes.filter(x=>x.project===field('project').value);
+    selection('service',project.map(x=>x.service),preferred.service);
+    selection('environment',project.filter(x=>x.service===field('service').value).map(x=>x.environment),preferred.environment);
+  }
+
+  function showPage(page) {
+    const changed = currentPage !== page;
+    if (changed && currentPage) clearSource();
+    currentPage = page;
+    const holder = page==='agent' ? q('[data-agent-evidence]') : q('.ti-work');
+    if (sourcePanel.parentElement!==holder) holder.append(sourcePanel);
+    qa('[data-screen]').forEach(screen=>{ screen.hidden = screen.dataset.screen !== page; });
+    qa('[data-page]').forEach(item=>{
+      if (item.dataset.page === page) item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
+    });
+    q('[data-intake-denied]').hidden = role === 'admin';
+    q('[data-intake-form]').hidden = role !== 'admin';
+    if (changed) agent.activate(page==='agent');
+  }
+  function refFromHash() {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const encoded = hash.get('source');
+    if (!encoded) return null;
+    const [project,source,id,revision,extra] = encoded.split('/');
+    if (extra !== undefined) return { invalid:true };
+    return { project,source,id,revision:Number(revision) };
+  }
+  function writeHash(ref) {
+    const base = location.href.split('#')[0];
+    const suffix = ref ? '#' + new URLSearchParams({source:refKey(ref)}).toString() : '';
+    try { history.replaceState(null,'',base+suffix); } catch { /* Direct URLs remain readable when history is unavailable. */ }
+  }
+  function sourceTriggers() {
+    const triggers = qa('[data-source-key]');
+    for (const item of triggers) item.setAttribute('aria-expanded',String(!sourcePanel.hidden && item.dataset.sourceKey === refKey(selected)));
+  }
+  function clearSource({ updateHash = true, restoreFocus = false } = {}) {
+    selected = null;
+    sourcePanel.hidden = true;
+    q('.ti-work').dataset.sourceOpen = 'false';
+    q('[data-source-content]').hidden = true;
+    q('[data-source-location]').textContent = '';
+    q('[data-source-title]').textContent = '';
+    q('[data-source-raw]').textContent = '';
+    q('[data-source-note]').textContent = '';
+    q('[data-source-meta]').replaceChildren();
+    q('[data-source-revision]').replaceChildren();
+    q('[data-source-links]').replaceChildren();
+    errorAt('[data-source-error]','');
+    if (updateHash) writeHash(null);
+    sourceTriggers();
+    if (restoreFocus) (previousTrigger?.isConnected ? previousTrigger : currentPage==='agent' ? q('#tg-message') : field('question')).focus();
+    previousTrigger = null;
+  }
+  function showSource(ref,{ focus=false, trigger=null, context=null, updateHash=true }={}) {
+    const result = store.openSource(role,ref);
+    clearSource({updateHash:false});
+    previousTrigger = trigger;
+    sourcePanel.hidden = false;
+    q('.ti-work').dataset.sourceOpen = 'true';
+    if (result.status !== 'OK') {
+      const messages = {
+        ACCESS_DENIED:'이 원본을 볼 권한이 없습니다.',
+        SOURCE_UNAVAILABLE:'원본을 열 수 없습니다. 나중에 다시 시도해 주세요.',
+        NOT_FOUND:'해당 개정의 원본을 찾을 수 없습니다.'
+      };
+      errorAt('[data-source-error]',messages[result.status]);
+      if (updateHash || result.status === 'ACCESS_DENIED') writeHash(null);
+      if (focus) q('[data-close-source]').focus();
+      return;
+    }
+
+    const r = result.source;
+    selected = Temporal.reference(r);
+    const at = r.effectiveAt && r.status === 'success' ? r.effectiveAt : r.firstOccurredAt || r.occurredAt;
+    const relation = context?.relation;
+    const rows = [
+      ['출처 유형',typeLabels[r.type]], ['근거 시각',full(at)], ['수집 시각',full(r.collectedAt)],
+      ['대상',[r.project,r.service,r.environment].join(' / ')]
+    ];
+    if (relation === 'direct') rows.push(['관계','명시적 연결']);
+    if (relation === 'near') rows.push(['관계','시간상 인접']);
+    q('[data-source-content]').hidden = false;
+    q('[data-source-location]').textContent = r.source + ' / ' + refLabel(r);
+    q('[data-source-title]').textContent = r.summary;
+    defineRows(q('[data-source-meta]'),rows);
+    const revisions = q('[data-source-revision]');
+    revisions.replaceChildren(...result.revisions.map(rev=>{
+      const option = element('option','r'+rev); option.value=String(rev); return option;
+    }));
+    revisions.value = String(r.revision);
+    q('[data-revisions]').hidden = result.revisions.length < 2;
+    revisions.onchange = () => showSource({...selected,revision:Number(revisions.value)},{trigger:previousTrigger});
+    let note = '';
+    const linkItems = [];
+    if (relation === 'direct') {
+      note = context.links.map(link=>link.label).join(' / ') + '에서 참조를 확인했습니다.';
+      linkItems.push(...context.links.map(link=>link.target || link.from).filter(ref=>refKey(ref)!==refKey(r)));
+    } else if (relation === 'near') {
+      note = '같은 서비스·환경의 조회 구간에서 찾았습니다. 배포 또는 장애 원본의 명시적 참조는 확인되지 않았습니다.';
+      const anchor = context?.anchor || (currentPage==='investigate' ? displayed?.anchor : null);
+      if (anchor) linkItems.push(anchor);
+    }
+    if (context?.isActive || (currentPage==='investigate' && refKey(displayed?.state?.evidence) === refKey(r))) note ||= '기준 시각의 적용 상태를 확인한 성공 배포 기록입니다.';
+    q('[data-source-note]').textContent = note;
+    q('[data-source-links]').replaceChildren(...[...new Map(linkItems.map(ref=>[refKey(ref),ref])).values()].map(ref=>
+      button(ref.id+' 원본 대조 ›','ti-source-link',()=>showSource(ref,{focus:true,trigger:previousTrigger}))
+    ));
+    q('[data-source-raw]').textContent = JSON.stringify(r,null,2);
+    if (updateHash) writeHash(selected);
+    sourceTriggers();
+    if (focus) q('[data-close-source]').focus();
+  }
+  function sourceButton(ref, label, context=null) {
+    const node = button(label,'ti-source-link',event=>showSource(ref,{focus:true,trigger:event.currentTarget,context}));
+    node.dataset.sourceKey = refKey(ref);
+    node.setAttribute('aria-controls','ti-source-panel');
+    return node;
+  }
+  function renderResult(result, { showDefault=true, preserveHash=false }={}) {
+    displayed = result;
+    clearSource({updateHash:!preserveHash});
+    const state = result.state;
+    const from = state && full(state.validFrom);
+    const until = state?.validUntil && full(state.validUntil);
+    q('#ti-state-heading').textContent = result.scope.service+' / '+result.scope.environment+' · '+full(result.asOf)+' 기준';
+    q('.ti-state-value').textContent = state ? state.version + ' / ' + (state.config || '설정 미확인') : '적용 상태 미확인';
+    q('[data-state-note]').textContent = state ? from + '부터 적용' + (until ? ' · ' + until + ' 직전까지' : '') : '확인 가능한 원본은 아래에서 볼 수 있습니다.';
+    const sb = q('[data-state-source]');
+    sb.hidden = !state;
+    sb.textContent = state ? refLabel(state.evidence)+' 원본 보기 ›' : '';
+    sb.dataset.sourceKey = refKey(state?.evidence) || '';
+    sb.onclick = state ? event=>showSource(state.evidence,{focus:true,trigger:event.currentTarget}) : null;
+    q('[data-query-notes]').hidden = result.notes.length === 0;
+    q('[data-note-title]').textContent = result.status === 'NO_DATA' ? '조회 결과 없음' : '일부 확인';
+    q('[data-note-list]').replaceChildren(...result.notes.map(note=>element('li',note.message)));
+    q('[data-conflicts]').replaceChildren(...result.conflictingEvidence.map(ref=>sourceButton(ref,refLabel(ref)+' 원본 보기 ›')));
+    q('#ti-timeline-heading').textContent = result.intent === 'changes' ? '직전 변경 타임라인' : '변경 타임라인';
+    q('[data-window]').textContent = '직전 24시간 · KST';
+    q('[data-candidate-note]').textContent = result.anchor
+      ? (result.incident ? result.incident.id+' 조사 · ' : '')+result.anchor.id+'과의 관계를 표시합니다. 후보는 조사 단서입니다.'
+      : '조회 범위와 기준 시각에 해당하는 기록을 표시합니다.';
+    const items = result.timeline.map(event=>{
+      const appearance = event.relation === 'direct' ? ['명시적 연결','ti-direct'] :
+        event.relation === 'near' ? ['시간상 인접','ti-near'] :
+        event.isActive ? ['기준 시각 적용','ti-state'] :
+        event.type === 'issue' ? ['장애·이슈','ti-issue'] : [typeLabels[event.type],''];
+      const node = button('','ti-event',click=>showSource(event,{focus:true,trigger:click.currentTarget,context:event}));
+      node.dataset.sourceKey = refKey(event);
+      node.setAttribute('aria-controls','ti-source-panel');
+      const marker = element('span','','ti-marker '+appearance[1]);
+      marker.setAttribute('aria-hidden','true');
+      const title = element('span','','ti-event-text');
+      title.append(element('strong',event.summary),element('small',event.source+' / '+refLabel(event),'ti-muted ti-mono'));
+      const arrow = element('span','›','ti-arrow');
+      arrow.setAttribute('aria-hidden','true');
+      node.append(element('span',short(event.at),'ti-time-value ti-mono'),marker,title,element('span',appearance[0],'ti-badge '+appearance[1]),arrow);
+      const li = element('li');
+      li.append(node);
+      return li;
+    });
+    q('.ti-events').replaceChildren(...(items.length ? items : [element('li','조회 구간에 표시할 기록이 없습니다.','ti-empty ti-muted ti-small')]));
+    q('.ti-work').hidden = false;
+    if (showDefault && state) showSource(state.evidence,{updateHash:false});
+  }
+
+  function execute({ showDefault=true, preserveHash=false, focusErrors=true }={}) {
+    const hhmm = field('time').value.trim();
+    const date = field('date').value;
+    const asOf = /^\d{2}:\d{2}(?::\d{2})?$/.test(hhmm) && date ? date+'T'+hhmm+(hhmm.length===5?':00':'')+'+09:00' : '';
+    const input = {project:field('project').value,service:field('service').value,environment:field('environment').value,asOf,question:field('question').value};
+    const result = store.query(role,input);
+    for (const control of form.elements) control.removeAttribute('aria-invalid');
+    if (result.status === 'INVALID_QUERY' || result.status === 'ACCESS_DENIED') {
+      displayed = null;
+      clearSource({updateHash:!preserveHash});
+      q('.ti-work').hidden = true;
+      errorAt('[data-query-error]',result.message || '조회 권한이 없는 프로젝트입니다.');
+      const target = !Number.isFinite(Temporal.timeValue(asOf)) ? field(date?'time':'date') : field('question');
+      if (focusErrors) {
+        target.setAttribute('aria-invalid','true');
+        target.focus();
+      }
+      return result;
+    }
+    errorAt('[data-query-error]','');
+    renderResult(result,{showDefault,preserveHash});
+    return result;
+  }
+  function preset(time,question) {
+    populateScopes(Temporal.scope);
+    field('date').value = Temporal.date;
+    field('time').value = time;
+    field('question').value = question;
+    return execute();
+  }
+
+  function loadSample() {
+    fileSequence += 1;
+    const s = Temporal.samples;
+    const original = s.initial.find(r=>r.id==='C-21');
+    const values = {
+      rollback:{ rows:[s.rollback], collectedAt:Temporal.stamp('11:00') },
+      revision:{ rows:[original,{...original,revision:2,summary:'검색 캐시 코드 변경 · 정정'},{...original,summary:'상충하는 동일 개정'},{...original,id:'C-25',occurredAt:'2026-11-01T10:00:00'}] },
+      collision:{ rows:[s.collision] }, private:{ rows:[s.privateSample] }, unavailable:{ rows:[s.unavailable] }
+    };
+    batch = values[q('[data-sample]').value];
+    fileInput.value = '';
+    json.value = JSON.stringify(batch.rows,null,2);
+    q('[data-intake-clock]').textContent = batch.collectedAt ? '샘플 수집 시각 · '+full(batch.collectedAt) : '수집 시각 · 등록할 때 부여';
+    errorAt('[data-intake-error]','');
+  }
+  function resetIntake() {
+    fileSequence += 1;
+    batch = null;
+    json.value = '';
+    fileInput.value = '';
+    q('[data-sample]').value = 'rollback';
+    q('[data-intake-clock]').textContent = '수집 시각 · 등록할 때 부여';
+    q('[data-import-summary]').textContent = '아직 등록한 작업이 없습니다.';
+    q('[data-import-table] tbody').replaceChildren();
+    q('[data-import-table]').hidden = true;
+    q('[data-compare]').hidden = true;
+    errorAt('[data-intake-error]','');
+  }
+
+  q('[data-run-import]').addEventListener('click',event=>{
+    event.preventDefault();
+    if (role !== 'admin') return;
+    let input;
+    try { input = JSON.parse(json.value); }
+    catch {
+      errorAt('[data-intake-error]','JSON 형식을 확인하세요. 기록 배열을 입력해야 합니다.');
+      json.focus();
+      return;
+    }
+    const result = store.importRecords(role,input,batch?.collectedAt);
+    if (result.status !== 'OK') {
+      errorAt('[data-intake-error]',result.message || '기록 등록 권한이 없습니다.');
+      return;
+    }
+    const { added,duplicate,error } = result.counts;
+    if (added) {
+      hasImports = true;
+      agent.refreshMode();
+    }
+    q('[data-import-summary]').textContent = '신규 '+added+'건 · 중복 '+duplicate+'건 · 오류 '+error+'건';
+    const labels = { added:'신규', duplicate:'중복', error:'오류' };
+    q('[data-import-table] tbody').replaceChildren(...result.rows.map(row=>{
+      const tr = element('tr');
+      for (const value of [String(row.row),row.reference ? refLabel(row.reference) : '—',labels[row.result],row.reason]) tr.append(element('td',value));
+      return tr;
+    }));
+    q('[data-import-table]').hidden = false;
+    const expectedRollback = Temporal.samples.rollback;
+    q('[data-compare]').hidden = !result.rows.some(row=>{
+      if (refKey(row.reference) !== refKey(expectedRollback)) return false;
+      const stored = store.openSource(role,row.reference).source;
+      return stored?.action === 'rollback' && stored.service === expectedRollback.service && stored.environment === expectedRollback.environment;
+    });
+    errorAt('[data-intake-error]','');
+    populateScopes();
+    execute({focusErrors:false,showDefault:false});
+  });
+  fileInput.addEventListener('change',async ()=>{
+    const file = fileInput.files[0];
+    if (!file || role!=='admin') return;
+    const ticket = ++fileSequence;
+    try {
+      if (file.size > 3*1024*1024) throw Error('3MB 이하의 JSON 파일을 선택하세요.');
+      const text = await file.text();
+      if (ticket!==fileSequence) return;
+      batch = null;
+      json.value = text;
+      q('[data-intake-clock]').textContent = '수집 시각 · 등록할 때 부여';
+      errorAt('[data-intake-error]','');
+    } catch (error) {
+      if (ticket===fileSequence) errorAt('[data-intake-error]',error.message);
+    }
+  });
+  json.addEventListener('input',()=>{
+    fileSequence += 1;
+    batch = null;
+    q('[data-intake-clock]').textContent = '수집 시각 · 등록할 때 부여';
+  });
+  for (const name of ['project','service','environment']) field(name).addEventListener('change',()=>{ populateScopes(); execute({focusErrors:false}); });
+  form.addEventListener('submit',event=>event.preventDefault());
+  q('form.ti-intake').addEventListener('submit',event=>event.preventDefault());
+  q('[data-run-query]').addEventListener('click',()=>execute());
+  form.addEventListener('keydown',event=>{
+    if (event.key==='Enter' && !event.isComposing && event.target.matches('input[type="text"]')) {
+      event.preventDefault();
+      execute();
+    }
+  });
+  const agent = mountInvestigationAgent({
+    root,getStore:()=>store,getRole:()=>role,canUseLive:()=>!hasImports,showPage,
+    openSource:showSource,closeSource:clearSource
+  });
+  qa('[data-time]').forEach(node=>node.addEventListener('click',()=>preset(node.dataset.time,node.dataset.question)));
+  qa('[data-page]').forEach(node=>node.addEventListener('click',()=>showPage(node.dataset.page)));
+  q('[data-load-sample]').addEventListener('click',loadSample);
+  q('[data-close-source]').addEventListener('click',()=>{clearSource({restoreFocus:true});agent.sourceClosed();});
+  q('[data-compare]').addEventListener('click',()=>{
+    showPage('investigate');
+    preset('10:45',questions.state);
+    q('[data-page="investigate"]').focus();
+  });
+  roleSelect.addEventListener('change',()=>{
+    role = roleSelect.value;
+    resetIntake();
+    agent.reset();
+    showPage(currentPage);
+    if (currentPage!=='agent') preset('10:20',questions.changes);
+  });
+  q('[data-reset]').addEventListener('click',()=>{
+    store = seedStore();
+    hasImports = false;
+    agent.refreshMode();
+    role = 'operator';
+    roleSelect.value = role;
+    resetIntake();
+    agent.reset();
+    showPage('agent');
+    populateScopes(Temporal.scope);
+    execute({showDefault:false});
+  });
+  window.addEventListener('hashchange',()=>{
+    const ref = refFromHash();
+    if (ref) {
+      if (currentPage!=='agent') showPage('investigate');
+      if (q('.ti-work').hidden && currentPage!=='agent') preset('10:20',questions.changes);
+      showSource(ref,{focus:true,updateHash:false});
+    } else clearSource({updateHash:false});
+  });
+
+  q('[data-benchmark]').addEventListener('click',async ()=>{
+    const status = q('[data-benchmark-status]');
+    if (document.visibilityState !== 'visible') {
+      status.textContent = '활성 브라우저 탭에서 측정하세요.';
+      return;
+    }
+    const benchmarkStore = Temporal.createStore();
+    const fixture = Temporal.testBatch(100);
+    benchmarkStore.importRecords('admin',fixture,Temporal.stamp('10:30'));
+    const controls = qa('button,input,select,textarea').filter(node=>!node.disabled);
+    const oldPage = currentPage;
+    const oldResult = displayed;
+    const oldSource = selected;
+    const oldFocus = previousTrigger;
+    const visual = q('.ti-state-value');
+    const firstTimestamp = () => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const durations = [];
+    controls.forEach(node=>{node.disabled=true;});
+    visual.setAttribute('aria-live','off');
+    showPage('investigate');
+    status.textContent = '100건 · 20회 측정 중';
+    try {
+      const input = {...Temporal.scope,asOf:Temporal.stamp('10:20'),question:questions.changes};
+      for (let i=0;i<20;i++) {
+        if (document.visibilityState !== 'visible') throw Error('활성 브라우저 탭에서 다시 실행하세요.');
+        const start = performance.now();
+        const value = benchmarkStore.query('operator',input);
+        renderResult(value,{showDefault:false,preserveHash:true});
+        await firstTimestamp();
+        durations.push(performance.now()-start);
+      }
+      const p95 = durations.sort((a,b)=>a-b)[18];
+      status.textContent = '100건 · 20회 · p95 '+(p95/1000).toFixed(3)+'초 · '+(p95<=3000?'목표 충족':'목표 초과');
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      if (oldResult) {
+        renderResult(oldResult,{showDefault:false,preserveHash:true});
+        if (oldSource) showSource(oldSource,{updateHash:false,trigger:oldFocus});
+      } else {
+        displayed = null;
+        q('.ti-work').hidden = true;
+      }
+      showPage(oldPage);
+      visual.setAttribute('aria-live','polite');
+      controls.forEach(node=>{node.disabled=false;});
+      q('[data-benchmark]').focus();
+    }
+  });
+
+  const direct = refFromHash();
+  populateScopes(Temporal.scope);
+  showPage(direct?'investigate':'agent');
+  execute({showDefault:false,preserveHash:!!direct});
+  if (direct) showSource(direct,{updateHash:false});
+})();
+</script>
+</body>
+</html>
